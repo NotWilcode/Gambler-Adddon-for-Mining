@@ -20,4 +20,14 @@ class GamblerPaintTest {
 		assertEquals(10, GamblerPaint.room(true)[3]);
 		assertEquals(1, GamblerPaint.room(false)[3]);
 	}
+
+	@Test
+	void tokenPilesCountOnlyCompleteHundredMillionCoinAmounts() {
+		assertEquals(0, GamblerPaint.tokenPileCount(null));
+		assertEquals(0, GamblerPaint.tokenPileCount(Double.NaN));
+		assertEquals(0, GamblerPaint.tokenPileCount(-100_000_000.0));
+		assertEquals(0, GamblerPaint.tokenPileCount(99_999_999.0));
+		assertEquals(1, GamblerPaint.tokenPileCount(100_000_000.0));
+		assertEquals(2, GamblerPaint.tokenPileCount(200_000_000.0));
+	}
 }

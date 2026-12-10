@@ -35,10 +35,10 @@ class GamblerEntrySlotTest {
 	}
 
 	@Test
-	void slotDisappearsOneSecondAfterTheCorpseReelsStop() {
+	void slotDisappearsTwoSecondsAfterTheCorpseReelsStop() {
 		assertTrue(GamblerEntrySlot.visible(false, 5_000, -1));
-		assertTrue(GamblerEntrySlot.visible(true, 5_999, 5_000));
-		assertFalse(GamblerEntrySlot.visible(true, 6_000, 5_000));
+		assertTrue(GamblerEntrySlot.visible(true, 6_999, 5_000));
+		assertFalse(GamblerEntrySlot.visible(true, 7_000, 5_000));
 	}
 
 	@Test
@@ -51,12 +51,4 @@ class GamblerEntrySlotTest {
 		assertNull(GamblerEntrySlot.verdictTier("§7Mine or skip: after enough shaft data"));
 	}
 
-	@Test
-	void tokenPilesCountOnlyCompleteHundredMillionCoinAmounts() {
-		assertEquals(0, GamblerEntrySlot.tokenPileCount(null));
-		assertEquals(0, GamblerEntrySlot.tokenPileCount(-100_000_000.0));
-		assertEquals(0, GamblerEntrySlot.tokenPileCount(99_999_999.0));
-		assertEquals(1, GamblerEntrySlot.tokenPileCount(100_000_000.0));
-		assertEquals(2, GamblerEntrySlot.tokenPileCount(200_000_000.0));
-	}
 }
