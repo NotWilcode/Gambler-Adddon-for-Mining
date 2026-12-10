@@ -1,5 +1,11 @@
 package dev.skysurveyor.gambler.looks;
 
+import net.minecraft.client.Minecraft;
+
+import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.hud.HudFormat;
+import dev.skysurveyor.hud.HudValue;
+import dev.skysurveyor.hud.HudValue.Range;
 import dev.skysurveyor.looks.Buf;
 import dev.skysurveyor.looks.El;
 
@@ -11,11 +17,14 @@ public final class GamblerPaint {
 	private static final int HEADER_HEIGHT = 18;
 	private static final int[] MARGIN = { 0, 6, 3, 3 };
 	private static final int[] BAYER = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+	private static final double COINS_PER_TOKEN = 10_000_000;
+	private static final int TOKENS_PER_PILE = 10;
 	private static final double[] GOLD = rgb(224, 184, 86);
 	private static final double[] PALE_GOLD = rgb(255, 224, 142);
 	private static final double[] RED = rgb(172, 40, 48);
 	private static final double[] BLACK = rgb(27, 31, 35);
 	private static final double[] IVORY = rgb(244, 230, 190);
+	private static final double[] TOKEN_EDGE = rgb(129, 72, 23);
 	private static final String[] DOLLAR = { "..g..", ".ggg.", "g....", ".gg..", "....g", ".ggg.", "..g.." };
 
 	private GamblerPaint() {
@@ -57,7 +66,45 @@ public final class GamblerPaint {
 		charms(b, e, o.accent(), o.t());
 		marquee(b, e, o.accent(), o.t());
 		borderGlints(b, e, o.t());
+		if (e.id().equals("hud:money")) tokenPiles(b, e);
 		return b;
+	}
+
+	static long tokenCount(Double sessionProfit) {
+		return sessionProfit == null || !Double.isFinite(sessionProfit) || sessionProfit <= 0
+				? 0
+				: (long) (sessionProfit / COINS_PER_TOKEN);
+	}
+
+	private static void tokenPiles(Buf b, El e) {
+		Double profit = Surveyor.HUD.data().number(HudValue.COINS, Range.SESSION, false);
+		long tokens = tokenCount(profit);
+		if (tokens == 0) return;
+
+		var font = Minecraft.getInstance().font;
+		int valueWidth = font.width("Total: " + HudFormat.format(HudValue.Kind.COINS, 0, profit));
+		int firstX = 3 + valueWidth + 4;
+		int available = e.boxWidth() - firstX - 3;
+		if (available < 7) return;
+
+		int maxPiles = (available + 1) / 8;
+		long pileCount = (tokens - 1) / TOKENS_PER_PILE + 1;
+		int piles = (int) Math.min(pileCount, maxPiles);
+		int rowCenter = 3 + font.lineHeight + 1 + font.lineHeight / 2;
+		for (int i = 0; i < piles; i++) {
+			int inPile = (int) Math.min(TOKENS_PER_PILE, tokens - (long) i * TOKENS_PER_PILE);
+			tokenPile(b, firstX + i * 8, rowCenter, inPile);
+		}
+	}
+
+	private static void tokenPile(Buf b, int x, int rowCenter, int tokens) {
+		int top = rowCenter - (tokens + 1) / 2;
+		for (int layer = 0; layer < tokens; layer++) {
+			int y = top + layer;
+			fill(b, x, y, 7, 1, TOKEN_EDGE);
+			fill(b, x + 1, y, 5, 1, GOLD);
+			fill(b, x + 2, y, 3, 1, PALE_GOLD);
+		}
 	}
 
 	private static boolean inside(int x, int y, int w, int h) {

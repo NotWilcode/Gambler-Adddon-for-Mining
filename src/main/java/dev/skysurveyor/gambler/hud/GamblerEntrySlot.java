@@ -12,19 +12,14 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.ARGB;
 
 import dev.skysurveyor.api.look.LookEntryContext;
-import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.hud.EntryShaft;
-import dev.skysurveyor.hud.HudValue;
-import dev.skysurveyor.hud.HudValue.Range;
-import dev.skysurveyor.money.Coins;
 
 public final class GamblerEntrySlot {
 	private static final long TYPE_SPIN_MILLIS = 180;
-	private static final long POST_ROLL_MILLIS = 1_000;
-	private static final double COINS_PER_TOKEN_PILE = 100_000_000;
+	private static final long POST_ROLL_MILLIS = 2_000;
 	private static final List<String> CORPSE_SYMBOLS = List.of("Lapis", "Umber", "Tungsten", "Vanguard", "None");
 	private static final int CABINET = 0xFF21120C;
 	private static final int BODY = 0xFF382016;
@@ -70,12 +65,6 @@ public final class GamblerEntrySlot {
 		return (int) Math.min(4, corpses.stream().filter(c -> CorpseType.LAPIS.label().equals(c.type())).count());
 	}
 
-	static long tokenPileCount(Double sessionProfit) {
-		return sessionProfit == null || !Double.isFinite(sessionProfit) || sessionProfit <= 0
-				? 0
-				: (long) (sessionProfit / COINS_PER_TOKEN_PILE);
-	}
-
 	static VerdictTier verdictTier(String verdict) {
 		if (verdict == null) return null;
 		if (verdict.startsWith("§aMine:")) return VerdictTier.GREAT;
@@ -108,7 +97,7 @@ public final class GamblerEntrySlot {
 		if (!visible(corpsesKnown, elapsed, animation.stoppedAt)) return;
 
 		int width = Math.min(320, Math.max(180, graphics.guiWidth() - 48));
-		int height = 430;
+		int height = 390;
 		int left = (graphics.guiWidth() - width) / 2;
 		int top = (graphics.guiHeight() - height) / 2;
 		int white = ARGB.white(alpha);
@@ -124,43 +113,12 @@ public final class GamblerEntrySlot {
 		center(graphics, font, "§6§lCORPSE REELS", left + width / 2, top + 112, innerWidth, white);
 		drawCorpseReels(graphics, font, facts, innerLeft, top + 127, innerWidth, elapsed, corpsesKnown, alpha, white);
 
-		drawProfitPanel(graphics, font, innerLeft, top + 243, innerWidth, 42, white, alpha);
-		drawDetail(graphics, font, innerLeft, top + 294, innerWidth, 42, "§6SERVER EVENT",
+		int detailWidth = (innerWidth - 10) / 2;
+		drawDetail(graphics, font, innerLeft, top + 224, detailWidth, 38, "§6SERVER EVENT",
 				serverEventText(facts.event()), white, alpha);
-		drawDetail(graphics, font, innerLeft, top + 345, innerWidth, 42, "§6STAY OR GO",
+		drawDetail(graphics, font, innerLeft + detailWidth + 10, top + 224, detailWidth, 38, "§6STAY OR GO",
 				payoutText(facts, verdictEnabled, corpsesKnown), white, alpha);
-		center(graphics, font, "§8- §6GOOD LUCK §8-", left + width / 2, top + 399, innerWidth, white);
-	}
-
-	private static void drawProfitPanel(GuiGraphicsExtractor graphics, Font font, int x, int y, int width, int height, int white,
-			float alpha) {
-		reelFrame(graphics, x, y, width, height, alpha);
-		fill(graphics, x + 3, y + 3, width - 6, height - 6, 0xFF10251D, alpha);
-		center(graphics, font, "§6TOTAL SESSION PROFIT", x + width / 2, y + 4, width - 12, white);
-
-		Double profit = Surveyor.HUD.data().number(HudValue.COINS, Range.SESSION, false);
-		String text = profit == null ? "Unavailable" : Coins.signed(profit);
-		long piles = tokenPileCount(profit);
-		int maxPiles = Math.max(1, Math.min(15, (width - 95) / 9));
-		int shownPiles = (int) Math.min(piles, maxPiles);
-		String more = piles > shownPiles ? "+" + (piles - shownPiles) : "";
-		int moreWidth = more.isEmpty() ? 0 : font.width(more) + 4;
-		int pileWidth = shownPiles * 9;
-		int textRoom = width - 16 - pileWidth - moreWidth - (shownPiles > 0 ? 8 : 0);
-		center(graphics, font, text, x + 8 + textRoom / 2, y + 21, textRoom, ARGB.multiplyAlpha(GOLD, alpha));
-
-		int pileX = x + width - 8 - moreWidth - pileWidth;
-		for (int i = 0; i < shownPiles; i++) drawTokenPile(graphics, pileX + i * 9, y + 24, alpha);
-		if (!more.isEmpty()) center(graphics, font, more, x + width - 8 - moreWidth / 2, y + 22, moreWidth, white);
-	}
-
-	private static void drawTokenPile(GuiGraphicsExtractor graphics, int x, int y, float alpha) {
-		for (int layer = 0; layer < 4; layer++) {
-			int layerY = y + 8 - layer * 2;
-			fill(graphics, x + 1, layerY, 7, 2, 0xFF9B5B1D, alpha);
-			fill(graphics, x + 2, layerY, 5, 1, GOLD, alpha);
-			fill(graphics, x + 3, layerY, 3, 1, PALE_GOLD, alpha);
-		}
+		center(graphics, font, "§8- §6GOOD LUCK §8-", left + width / 2, top + 267, innerWidth, white);
 	}
 
 	private static void updateAnimation(EntryShaft facts, boolean corpsesKnown, long elapsed) {
