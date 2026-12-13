@@ -5,7 +5,7 @@ import java.util.Locale;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
-
+import dev.skysurveyor.addon.ui.CasinoStyle;
 import dev.skysurveyor.addon.ui.PristinePopupSettings;
 import dev.skysurveyor.addon.ui.PristinePopupSettings.GuiPosition;
 
@@ -31,31 +31,52 @@ public final class MiningXpBar {
 	}
 
 	public static void draw(GuiGraphicsExtractor graphics, Font font) {
-		MiningLevels.Progress p = MiningXp.progress();
-		int x = (graphics.guiWidth() - BAR_WIDTH) / 2 + PristinePopupSettings.guiOffsetX(GuiPosition.MINING_XP);
-		int y = 22 + PristinePopupSettings.guiOffsetY(GuiPosition.MINING_XP);
-		float flash = flash(MiningXp.millisSinceLevelUp());
+        MiningLevels.Progress p = MiningXp.progress();
+        long now = CasinoStyle.millis();
+        float flash = flash(MiningXp.millisSinceLevelUp());
 
-		graphics.fill(x - 2, y - 2, x + BAR_WIDTH + 2, y + BAR_HEIGHT + 2, 0xA0000000);
-		graphics.fill(x, y, x + BAR_WIDTH, y + BAR_HEIGHT, 0xFF10251D);
-		int filled = (int) Math.round(BAR_WIDTH * p.fraction());
-		graphics.fill(x, y, x + filled, y + BAR_HEIGHT, flash > 0 ? PALE_GOLD : GOLD);
-		graphics.fill(x, y, x + filled, y + 1, PALE_GOLD);
-		graphics.outline(x - 2, y - 2, BAR_WIDTH + 4, BAR_HEIGHT + 4, ARGB.color(0xFF, GOLD));
+        int w = 200, h = 34;
+        int x = (graphics.guiWidth() - w) / 2;
+        int y = 18;
+        // x += <your miningXpOffsetX>; y += <your miningXpOffsetY>;
 
-		String text = label(p);
-		graphics.text(font, text, (graphics.guiWidth() - font.width(text)) / 2, y + BAR_HEIGHT + 4, 0xFFFFFFFF, true);
+        CasinoStyle.reelFrame(graphics, x, y, w, h, 1f);
+        CasinoStyle.fill(graphics, x + 4, y + 4, w - 8, h - 8, CasinoStyle.FELT, 1f);
 
-		if (flash > 0) {
-			String banner = "MINING LEVEL " + MiningXp.levelUpLevel() + "!";
-			graphics.pose().pushMatrix();
-			try {
-				graphics.pose().translate(graphics.guiWidth() / 2.0f, y + 30);
-				graphics.pose().scale(2.0f, 2.0f);
-				graphics.text(font, banner, -font.width(banner) / 2, 0, ARGB.color((int) (255 * flash), GOLD), true);
-			} finally {
-				graphics.pose().popMatrix();
-			}
-		}
-	}
+        // level badge: gold ring, red center
+        int bx = x + 7, by = y + 8, bw = 24, bh = 18;
+        CasinoStyle.fill(graphics, bx, by, bw, bh, CasinoStyle.GOLD, 1f);
+        CasinoStyle.fill(graphics, bx + 2, by + 2, bw - 4, bh - 4, CasinoStyle.RED, 1f);
+        String level = Integer.toString(p.level());
+        graphics.text(font, level, bx + (bw - font.width(level)) / 2, by + 5, 0xFFFFFFFF, true);
+
+        // label above the trough
+        int tx = x + 36, tw = w - 44;
+        graphics.text(font, label(p), tx, y + 7, 0xFFFFE7A0, true);
+
+        // trough + fill
+        int ty = y + 19, th = 8;
+        CasinoStyle.fill(graphics, tx - 1, ty - 1, tw + 2, th + 2, CasinoStyle.GOLD, 1f);
+        CasinoStyle.fill(graphics, tx, ty, tw, th, CasinoStyle.REEL, 1f);
+        int filled = (int) Math.round(tw * p.fraction());
+        CasinoStyle.fill(graphics, tx, ty, filled, th, flash > 0 ? CasinoStyle.PALE_GOLD : CasinoStyle.GOLD, 1f);
+        CasinoStyle.fill(graphics, tx, ty, filled, 1, CasinoStyle.PALE_GOLD, 1f);
+        for (int i = 1; i < 10; i++) CasinoStyle.fill(graphics, tx + tw * i / 10, ty + th - 2, 1, 2, 0x80000000, 1f);
+
+        // marquee bulbs along the top; they race on a level-up
+        CasinoStyle.bulbRow(graphics, x + 8, y + 1, w - 16, now, flash > 0 ? 50 : 180, 1f);
+
+        if (flash > 0) {
+            String banner = "MINING LEVEL " + MiningXp.levelUpLevel() + "!";
+            graphics.pose().pushMatrix();
+            try {
+                graphics.pose().translate(graphics.guiWidth() / 2.0f, y + h + 10);
+                graphics.pose().scale(2.0f, 2.0f);
+                graphics.text(font, banner, -font.width(banner) / 2, 0,
+                        ARGB.color((int) (255 * flash), CasinoStyle.GOLD), true);
+            } finally {
+                graphics.pose().popMatrix();
+            }
+        }
+    }
 }

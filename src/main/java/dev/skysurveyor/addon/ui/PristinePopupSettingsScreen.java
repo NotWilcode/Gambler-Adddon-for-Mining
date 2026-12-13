@@ -101,24 +101,32 @@ public final class PristinePopupSettingsScreen extends Screen {
 		int panelWidth = Math.min(PANEL_WIDTH, width - 16);
 		int left = (width - panelWidth) / 2;
 		int top = (height - PANEL_HEIGHT) / 2;
-		graphics.fill(left - 2, top - 2, left + panelWidth + 2, top + PANEL_HEIGHT + 2, 0xA0000000);
-		graphics.fill(left, top, left + panelWidth, top + PANEL_HEIGHT, 0xFF14251F);
-		graphics.outline(left, top, panelWidth, PANEL_HEIGHT, 0xFFFFC84A);
-		graphics.centeredText(font, title, width / 2, top + 16, 0xFFFFE7A0);
+		CasinoStyle.cabinet(graphics, left, top, panelWidth, PANEL_HEIGHT, 1f);
+		CasinoStyle.bulbRow(graphics, left + 14, top + 4, panelWidth - 28, CasinoStyle.millis(), 180, 1f);
+		CasinoStyle.fill(graphics, left + 14, top + 10, panelWidth - 28, 22, 0xFF781D22, 1f);
+		graphics.centeredText(font, "PRISTINE POPUPS", width / 2, top + 17, CasinoStyle.PALE_GOLD);
+		CasinoStyle.fill(graphics, left + 12, top + 47 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
 		graphics.text(font, "Number size: " + String.format(Locale.ROOT, "%.1fx", PristinePopupSettings.numberScale()),
 				left + 10, top + 47, 0xFFFFFFFF, true);
+		CasinoStyle.fill(graphics, left + 12, top + 69 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
 		graphics.text(font, "Name size: " + String.format(Locale.ROOT, "%.2fx", PristinePopupSettings.nameScale()),
 				left + 10, top + 69, 0xFFFFFFFF, true);
+		CasinoStyle.fill(graphics, left + 12, top + 91 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
 		graphics.text(font, "Duration: " + String.format(Locale.ROOT, "%.2fs",
 				PristinePopupSettings.durationMillis() / 1000.0), left + 10, top + 91, 0xFFFFFFFF, true);
+		CasinoStyle.fill(graphics, left + 12, top + 113 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
 		graphics.text(font, "Show name: " + onOff(PristinePopupSettings.showGemstoneName()), left + 10, top + 113, 0xFFFFFFFF, true);
+		CasinoStyle.fill(graphics, left + 12, top + 135 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
 		graphics.text(font, "Color: " + PristinePopupSettings.colorName(), left + 10, top + 135, 0xFFFFFFFF, true);
 		graphics.fill(width / 2 + 38, top + 133, width / 2 + 49, top + 144, PristinePopupSettings.selectedColor());
 		graphics.outline(width / 2 + 38, top + 133, 11, 11, 0xFFFFFFFF);
+		CasinoStyle.fill(graphics, left + 12, top + 157 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
 		graphics.text(font, "Match gemstone color: " + onOff(PristinePopupSettings.matchGemstoneColor()),
 				left + 10, top + 157, 0xFFFFFFFF, true);
+		CasinoStyle.fill(graphics, left + 12, top + 179 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
 		graphics.text(font, "Show gemstone icon: " + onOff(PristinePopupSettings.showGemstoneIcon()),
 				left + 10, top + 179, 0xFFFFFFFF, true);
+		CasinoStyle.fill(graphics, left + 12, top + 201 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
 		graphics.text(font, "Show background: " + onOff(PristinePopupSettings.showBackground()), left + 10, top + 201, 0xFFFFFFFF, true);
 		graphics.centeredText(font, saveStatus, width / 2, top + 242,
 				saveStatus.startsWith("Save failed") ? 0xFFFF7777 : 0xFF9FE0A7);
