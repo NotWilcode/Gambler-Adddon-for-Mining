@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 
 public final class PristinePopupSettingsScreen extends Screen {
 	private static final int PANEL_WIDTH = 320;
-	private static final int PANEL_HEIGHT = 258;
+	private static final int PANEL_HEIGHT = 278;
 	private final Screen parent;
 	private String saveStatus = "";
 
@@ -34,8 +34,11 @@ public final class PristinePopupSettingsScreen extends Screen {
 		addRenderableWidget(toggleButton(center, top + 152, () -> toggleMatchGemstoneColor()));
 		addRenderableWidget(toggleButton(center, top + 174, () -> toggleGemstoneIcon()));
 		addRenderableWidget(toggleButton(center, top + 196, () -> toggleBackground()));
+		addRenderableWidget(Button.builder(Component.literal("More effects..."),
+				widget -> minecraft.gui.setScreen(new PristineEffectsScreen(this)))
+				.bounds(center - 60, top + 220, 120, 18).build());
 		addRenderableWidget(Button.builder(Component.literal("Done"), widget -> onClose())
-				.bounds(center - 50, top + 232, 100, 18).build());
+				.bounds(center - 50, top + 254, 100, 18).build());
 	}
 
 	private Button button(String label, int x, int y, Runnable action) {
@@ -114,7 +117,7 @@ public final class PristinePopupSettingsScreen extends Screen {
 		graphics.text(font, "Show gemstone icon: " + onOff(PristinePopupSettings.showGemstoneIcon()),
 				left + 10, top + 179, 0xFFFFFFFF, true);
 		graphics.text(font, "Show background: " + onOff(PristinePopupSettings.showBackground()), left + 10, top + 201, 0xFFFFFFFF, true);
-		graphics.centeredText(font, saveStatus, width / 2, top + 218,
+		graphics.centeredText(font, saveStatus, width / 2, top + 242,
 				saveStatus.startsWith("Save failed") ? 0xFFFF7777 : 0xFF9FE0A7);
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 	}

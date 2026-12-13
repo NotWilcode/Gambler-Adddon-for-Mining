@@ -6,6 +6,7 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Properties;
 
 import net.fabricmc.loader.api.FabricLoader;
@@ -14,6 +15,36 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class PristinePopupSettings {
+	/** Every juice effect can be switched off on its own. All default to on. */
+	public enum Effect {
+		COMBO("combo", "Combo counter"),
+		SOUNDS("sounds", "Combo sounds"),
+		POP("pop", "Pop-in animation"),
+		RARITY("rarity", "Rarity styles"),
+		FLASH("flash", "Screen flash"),
+		SHAKE("shake", "Screen shake"),
+		PARTICLES("particles", "Particles"),
+		TOASTS("toasts", "Toast feed"),
+		RECORDS("records", "Record banners"),
+		MILESTONES("milestones", "Milestone banners");
+
+		private final String key;
+		private final String label;
+
+		Effect(String key, String label) {
+			this.key = key;
+			this.label = label;
+		}
+
+		public String key() {
+			return key;
+		}
+
+		public String label() {
+			return label;
+		}
+	}
+
 	private static final Logger LOGGER = LoggerFactory.getLogger("surveyor-addon");
 	private static final String FILE_NAME = "surveyor-addon.properties";
 	private static final float DEFAULT_NUMBER_SCALE = 4.0f;
@@ -27,6 +58,7 @@ public final class PristinePopupSettings {
 	private static final int MAX_DURATION_MILLIS = 5_000;
 	private static final String[] COLOR_NAMES = { "Gold", "White", "Green", "Red", "Blue", "Purple" };
 	private static final int[] COLORS = { 0xFFFFC84A, 0xFFFFFFFF, 0xFF55D795, 0xFFFF5C65, 0xFF63A9FF, 0xFFC084FC };
+	private static final boolean[] EFFECTS = new boolean[Effect.values().length];
 	private static float numberScale = DEFAULT_NUMBER_SCALE;
 	private static float nameScale = DEFAULT_NAME_SCALE;
 	private static int durationMillis = DEFAULT_DURATION_MILLIS;
@@ -36,7 +68,19 @@ public final class PristinePopupSettings {
 	private static boolean showGemstoneIcon;
 	private static int colorIndex;
 
+	static {
+		Arrays.fill(EFFECTS, true);
+	}
+
 	private PristinePopupSettings() {
+	}
+
+	public static boolean isOn(Effect effect) {
+		return EFFECTS[effect.ordinal()];
+	}
+
+	static void toggle(Effect effect) {
+		EFFECTS[effect.ordinal()] = !EFFECTS[effect.ordinal()];
 	}
 
 	public static float numberScale() {
@@ -145,6 +189,10 @@ public final class PristinePopupSettings {
 		matchGemstoneColor = readBoolean(properties.getProperty("matchGemstoneColor"), "matchGemstoneColor", file, false);
 		showGemstoneIcon = readBoolean(properties.getProperty("showGemstoneIcon"), "showGemstoneIcon", file, false);
 		colorIndex = readColorIndex(properties.getProperty("colorIndex"), file);
+		for (Effect effect : Effect.values()) {
+			String property = "effect." + effect.key();
+			EFFECTS[effect.ordinal()] = readBoolean(properties.getProperty(property), property, file, true);
+		}
 	}
 
 	public static boolean save() {
@@ -158,6 +206,9 @@ public final class PristinePopupSettings {
 		properties.setProperty("matchGemstoneColor", Boolean.toString(matchGemstoneColor));
 		properties.setProperty("showGemstoneIcon", Boolean.toString(showGemstoneIcon));
 		properties.setProperty("colorIndex", Integer.toString(colorIndex));
+		for (Effect effect : Effect.values()) {
+			properties.setProperty("effect." + effect.key(), Boolean.toString(EFFECTS[effect.ordinal()]));
+		}
 
 		try {
 			Files.createDirectories(file.getParent());

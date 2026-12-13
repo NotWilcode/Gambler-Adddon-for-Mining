@@ -11,6 +11,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
 
+import dev.skysurveyor.addon.ui.PristinePopupSettings.Effect;
 import dev.skysurveyor.data.ItemNames;
 
 public final class PristineRewardPopups {
@@ -29,7 +30,10 @@ public final class PristineRewardPopups {
 		}
 	}
 
-	private record Popup(String gemstone, String number, int x, int y, long createdAt) {
+	private record Popup(String gemstone, int amount, PristineTier tier, int x, int y, long createdAt, int seed) {
+		String number() {
+			return "x" + amount;
+		}
 	}
 
 	private PristineRewardPopups() {
@@ -105,6 +109,16 @@ public final class PristineRewardPopups {
 		Reward reward = parseReward(message);
 		if (reward == null) return true;
 
+		spawn(reward, false);
+		return false;
+	}
+
+	/** Spawns a popup with all effects but leaves records, counts and milestones untouched. */
+	static void preview(String gemstone, int amount) {
+		spawn(new Reward(gemstone, amount), true);
+	}
+
+	private static void spawn(Reward reward, boolean preview) {
 		Minecraft client = Minecraft.getInstance();
 		Font font = client.font;
 		int width = client.getWindow().getGuiScaledWidth();
@@ -113,11 +127,13 @@ public final class PristineRewardPopups {
 		int popupHeight = popupHeight(font);
 		int maxX = Math.max(MARGIN, width - popupWidth - MARGIN);
 		int maxY = Math.max(MARGIN, height - popupHeight - MARGIN);
-		Popup popup = new Popup(reward.gemstone(), reward.number(), randomCoordinate(RANDOM, MARGIN, maxX),
-				randomCoordinate(RANDOM, MARGIN, maxY), System.nanoTime() / 1_000_000L);
+		PristineTier tier = PristineTier.of(reward.gemstone(), reward.amount());
+		Popup popup = new Popup(reward.gemstone(), reward.amount(), tier, randomCoordinate(RANDOM, MARGIN, maxX),
+				randomCoordinate(RANDOM, MARGIN, maxY), PristineEffects.nowMillis(), RANDOM.nextInt(1_000));
 		if (ACTIVE.size() >= MAX_POPUPS) ACTIVE.remove(0);
 		ACTIVE.add(popup);
-		return false;
+		PristineEffects.onProc(reward.gemstone(), reward.amount(), tier, popup.x() + popupWidth / 2.0f,
+				popup.y() + popupHeight / 2.0f, preview);
 	}
 
 	private static int popupWidth(Font font, String gemstone, String number) {
@@ -148,33 +164,70 @@ public final class PristineRewardPopups {
 		return PristinePopupSettings.showGemstoneIcon() ? ItemNames.current().icon(gemstone).strip() : "";
 	}
 
-	private static void drawScaledCentered(GuiGraphicsExtractor graphics, Font font, String text, float centerX, float y,
-			float scale, int color) {
+	public static void draw(GuiGraphicsExtractor graphics, Font font) {
+		long now = PristineEffects.nowMillis();
+		PristineEffects.tick(now);
+		ACTIVE.removeIf(popup -> !visible(now - popup.createdAt()));
+
+		PristineEffects.drawVignette(graphics, now);
+		float[] shake = PristineEffects.shakeOffset(now);
 		graphics.pose().pushMatrix();
 		try {
-			graphics.pose().translate(centerX, y);
-			graphics.pose().scale(scale, scale);
-			graphics.text(font, text, -font.width(text) / 2, 0, color, true);
+			graphics.pose().translate(shake[0], shake[1]);
+			for (Popup popup : ACTIVE) drawPopup(graphics, font, popup, now);
+			PristineEffects.drawParticles(graphics, now);
+			PristineEffects.drawToasts(graphics, font, now);
+			PristineEffects.drawCombo(graphics, font, now);
+			PristineEffects.drawBanner(graphics, font, now);
 		} finally {
 			graphics.pose().popMatrix();
 		}
 	}
 
-	public static void draw(GuiGraphicsExtractor graphics, Font font) {
-		long now = System.nanoTime() / 1_000_000L;
-		ACTIVE.removeIf(popup -> !visible(now - popup.createdAt()));
+	private static void drawPopup(GuiGraphicsExtractor graphics, Font font, Popup popup, long now) {
+		long elapsed = now - popup.createdAt();
+		int alpha = alpha(elapsed);
+		if (alpha < 8) return; // vanilla text treats alpha 0-3 as opaque, so don't draw the last sliver of the fade
 
-		for (Popup popup : ACTIVE) {
-			long elapsed = now - popup.createdAt();
-			int alpha = alpha(elapsed);
-			int boxWidth = popupWidth(font, popup.gemstone(), popup.number());
-			int boxHeight = popupHeight(font);
-			int x = Math.min(popup.x(), Math.max(0, graphics.guiWidth() - boxWidth));
-			int y = Math.max(MARGIN, Math.min(popup.y(), Math.max(0, graphics.guiHeight() - boxHeight))
-					- floatOffset(elapsed));
+		boolean pop = PristinePopupSettings.isOn(Effect.POP);
+		boolean styled = PristinePopupSettings.isOn(Effect.RARITY);
+		PristineTier tier = popup.tier();
+		float scale = pop ? PristineMotion.popScale(elapsed) : 1f;
+		if (scale <= 0.02f) return;
+
+		String number = popup.number();
+		int boxWidth = popupWidth(font, popup.gemstone(), number);
+		int boxHeight = popupHeight(font);
+		int x = Math.min(popup.x(), Math.max(0, graphics.guiWidth() - boxWidth));
+		int y = Math.max(MARGIN, Math.min(popup.y(), Math.max(0, graphics.guiHeight() - boxHeight))
+				- floatOffset(elapsed));
+
+		float amplitude = 1.5f + tier.ordinal();
+		float shakeX = pop ? PristineMotion.shake(elapsed, amplitude, popup.seed()) : 0f;
+		float shakeY = pop ? PristineMotion.shake(elapsed, amplitude, popup.seed() + 17) : 0f;
+		float pivotX = x + boxWidth / 2.0f;
+		float pivotY = y + boxHeight / 2.0f;
+
+		graphics.pose().pushMatrix();
+		try {
+			graphics.pose().translate(pivotX + shakeX, pivotY + shakeY);
+			graphics.pose().scale(scale, scale);
+			graphics.pose().translate(-pivotX, -pivotY);
+
+			boolean glow = styled && tier.glow();
+			boolean rainbow = styled && tier.rainbow();
 			if (PristinePopupSettings.showBackground()) {
 				graphics.fill(x - 4, y - 3, x + boxWidth + 4, y + boxHeight + 3, ARGB.color(alpha * 3 / 4, 0xB010211B));
+				if (styled && tier.ordinal() >= PristineTier.RARE.ordinal()) {
+					int outline = rainbow ? PristineMotion.rainbow(now, 0f) : 0xFFFFC84A;
+					graphics.outline(x - 4, y - 3, boxWidth + 8, boxHeight + 6, ARGB.color(alpha, outline));
+				}
 			}
+
+			float hue = popup.seed() * 0.07f;
+			PristineText.Style nameStyle = new PristineText.Style(glow, rainbow, hue + 0.15f);
+			PristineText.Style numberStyle = new PristineText.Style(glow, rainbow, hue);
+			PristineText.Style iconStyle = new PristineText.Style(glow, rainbow, hue + 0.3f);
 
 			int gemstoneY = y + 3;
 			int nameHeight = PristinePopupSettings.showGemstoneName()
@@ -183,12 +236,12 @@ public final class PristineRewardPopups {
 			int numberY = gemstoneY + nameHeight + (nameHeight > 0 ? 2 : 0) + 2;
 			int color = ARGB.color(alpha, PristinePopupSettings.color(popup.gemstone()));
 			if (PristinePopupSettings.showGemstoneName()) {
-				drawScaledCentered(graphics, font, popup.gemstone(), x + boxWidth / 2.0f, gemstoneY,
-						PristinePopupSettings.nameScale(), color);
+				PristineText.draw(graphics, font, popup.gemstone(), x + boxWidth / 2.0f, gemstoneY,
+						PristinePopupSettings.nameScale(), color, alpha, nameStyle, now);
 			}
 
 			String icon = displayIcon(popup.gemstone());
-			int numberWidth = scaledWidth(font, popup.number(), PristinePopupSettings.numberScale());
+			int numberWidth = scaledWidth(font, number, PristinePopupSettings.numberScale());
 			int iconWidth = scaledWidth(font, icon, ICON_SCALE);
 			int rowWidth = numberWidth + (icon.isEmpty() ? 0 : iconWidth + ICON_GAP);
 			int rowLeft = x + (boxWidth - rowWidth) / 2;
@@ -196,11 +249,15 @@ public final class PristineRewardPopups {
 				int iconHeight = (int) Math.ceil(font.lineHeight * ICON_SCALE);
 				int numberHeight = (int) Math.ceil(font.lineHeight * PristinePopupSettings.numberScale());
 				float iconY = numberY + Math.max(0, numberHeight - iconHeight);
-				drawScaledCentered(graphics, font, icon, rowLeft + iconWidth / 2.0f, iconY, ICON_SCALE, color);
+				PristineText.draw(graphics, font, icon, rowLeft + iconWidth / 2.0f, iconY, ICON_SCALE, color, alpha,
+						iconStyle, now);
 			}
 			float numberCenter = rowLeft + (icon.isEmpty() ? 0 : iconWidth + ICON_GAP) + numberWidth / 2.0f;
-			drawScaledCentered(graphics, font, popup.number(), numberCenter, numberY,
-					PristinePopupSettings.numberScale(), color);
+			String shown = pop ? "x" + PristineMotion.countUp(popup.amount(), elapsed) : number;
+			PristineText.draw(graphics, font, shown, numberCenter, numberY, PristinePopupSettings.numberScale(), color,
+					alpha, numberStyle, now);
+		} finally {
+			graphics.pose().popMatrix();
 		}
 	}
 }

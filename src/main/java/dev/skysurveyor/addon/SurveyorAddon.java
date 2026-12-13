@@ -3,10 +3,12 @@ package dev.skysurveyor.addon;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import dev.skysurveyor.api.look.LookAddonRegistry;
+import dev.skysurveyor.addon.ui.PristineEffects;
 import dev.skysurveyor.addon.ui.PristineRewardPopups;
 import dev.skysurveyor.addon.ui.PristinePopupSettings;
 import dev.skysurveyor.addon.ui.PristinePopupSettingsScreen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
@@ -24,6 +26,7 @@ public final class SurveyorAddon implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		PristinePopupSettings.load();
+		PristineEffects.init();
 		LookAddonRegistry.register(new SurveyorLook());
 		ClientReceiveMessageEvents.ALLOW_GAME.register(
 				(message, overlay) -> PristineRewardPopups.allowMessage(message.getString()));
@@ -36,5 +39,6 @@ public final class SurveyorAddon implements ClientModInitializer {
 				if (client.gui.screen() == null) client.gui.setScreen(new PristinePopupSettingsScreen(null));
 			}
 		});
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> PristineEffects.flush());
 	}
 }
