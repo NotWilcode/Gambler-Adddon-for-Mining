@@ -1,0 +1,232 @@
+package dev.skysurveyor.addon.ui;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+
+import net.fabricmc.loader.api.FabricLoader;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class PristinePopupSettings {
+	private static final Logger LOGGER = LoggerFactory.getLogger("surveyor-addon");
+	private static final String FILE_NAME = "surveyor-addon.properties";
+	private static final float DEFAULT_NUMBER_SCALE = 4.0f;
+	private static final float DEFAULT_NAME_SCALE = 1.0f;
+	private static final int DEFAULT_DURATION_MILLIS = 1_800;
+	private static final float MIN_NUMBER_SCALE = 1.0f;
+	private static final float MAX_NUMBER_SCALE = 8.0f;
+	private static final float MIN_NAME_SCALE = 0.5f;
+	private static final float MAX_NAME_SCALE = 3.0f;
+	private static final int MIN_DURATION_MILLIS = 500;
+	private static final int MAX_DURATION_MILLIS = 5_000;
+	private static final String[] COLOR_NAMES = { "Gold", "White", "Green", "Red", "Blue", "Purple" };
+	private static final int[] COLORS = { 0xFFFFC84A, 0xFFFFFFFF, 0xFF55D795, 0xFFFF5C65, 0xFF63A9FF, 0xFFC084FC };
+	private static float numberScale = DEFAULT_NUMBER_SCALE;
+	private static float nameScale = DEFAULT_NAME_SCALE;
+	private static int durationMillis = DEFAULT_DURATION_MILLIS;
+	private static boolean showGemstoneName = true;
+	private static boolean showBackground = true;
+	private static boolean matchGemstoneColor;
+	private static boolean showGemstoneIcon;
+	private static int colorIndex;
+
+	private PristinePopupSettings() {
+	}
+
+	public static float numberScale() {
+		return numberScale;
+	}
+
+	public static int durationMillis() {
+		return durationMillis;
+	}
+
+	public static float nameScale() {
+		return nameScale;
+	}
+
+	public static boolean showGemstoneName() {
+		return showGemstoneName;
+	}
+
+	public static boolean showBackground() {
+		return showBackground;
+	}
+
+	public static boolean matchGemstoneColor() {
+		return matchGemstoneColor;
+	}
+
+	public static boolean showGemstoneIcon() {
+		return showGemstoneIcon;
+	}
+
+	public static String colorName() {
+		return COLOR_NAMES[colorIndex];
+	}
+
+	static int selectedColor() {
+		return COLORS[colorIndex];
+	}
+
+	public static int color(String gemstone) {
+		return matchGemstoneColor ? PristineRewardPopups.gemstoneColor(gemstone) : COLORS[colorIndex];
+	}
+
+	static void adjustNumberScale(float amount) {
+		numberScale = clampNumberScale(numberScale + amount);
+	}
+
+	static void adjustNameScale(float amount) {
+		nameScale = clampNameScale(nameScale + amount);
+	}
+
+	static void adjustDuration(int amount) {
+		durationMillis = clampDurationMillis(durationMillis + amount);
+	}
+
+	static void cycleColor() {
+		colorIndex = (colorIndex + 1) % COLORS.length;
+	}
+
+	static void toggleGemstoneName() {
+		showGemstoneName = !showGemstoneName;
+	}
+
+	static void toggleBackground() {
+		showBackground = !showBackground;
+	}
+
+	static void toggleMatchGemstoneColor() {
+		matchGemstoneColor = !matchGemstoneColor;
+	}
+
+	static void toggleGemstoneIcon() {
+		showGemstoneIcon = !showGemstoneIcon;
+	}
+
+	static float clampNumberScale(float value) {
+		if (!Float.isFinite(value)) return DEFAULT_NUMBER_SCALE;
+		return Math.max(MIN_NUMBER_SCALE, Math.min(MAX_NUMBER_SCALE, value));
+	}
+
+	static float clampNameScale(float value) {
+		if (!Float.isFinite(value)) return DEFAULT_NAME_SCALE;
+		return Math.max(MIN_NAME_SCALE, Math.min(MAX_NAME_SCALE, value));
+	}
+
+	static int clampDurationMillis(int value) {
+		return Math.max(MIN_DURATION_MILLIS, Math.min(MAX_DURATION_MILLIS, value));
+	}
+
+	public static void load() {
+		Path file = configFile();
+		if (!Files.exists(file)) return;
+
+		Properties properties = new Properties();
+		try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+			properties.load(reader);
+		} catch (IOException exception) {
+			LOGGER.error("Could not load Pristine popup settings from {}", file, exception);
+			return;
+		}
+
+		numberScale = readNumberScale(properties.getProperty("numberScale"), file);
+		nameScale = readNameScale(properties.getProperty("nameScale"), file);
+		durationMillis = readDuration(properties.getProperty("durationMillis"), file);
+		showGemstoneName = readBoolean(properties.getProperty("showGemstoneName"), "showGemstoneName", file, true);
+		showBackground = readBoolean(properties.getProperty("showBackground"), "showBackground", file, true);
+		matchGemstoneColor = readBoolean(properties.getProperty("matchGemstoneColor"), "matchGemstoneColor", file, false);
+		showGemstoneIcon = readBoolean(properties.getProperty("showGemstoneIcon"), "showGemstoneIcon", file, false);
+		colorIndex = readColorIndex(properties.getProperty("colorIndex"), file);
+	}
+
+	public static boolean save() {
+		Path file = configFile();
+		Properties properties = new Properties();
+		properties.setProperty("numberScale", Float.toString(numberScale));
+		properties.setProperty("nameScale", Float.toString(nameScale));
+		properties.setProperty("durationMillis", Integer.toString(durationMillis));
+		properties.setProperty("showGemstoneName", Boolean.toString(showGemstoneName));
+		properties.setProperty("showBackground", Boolean.toString(showBackground));
+		properties.setProperty("matchGemstoneColor", Boolean.toString(matchGemstoneColor));
+		properties.setProperty("showGemstoneIcon", Boolean.toString(showGemstoneIcon));
+		properties.setProperty("colorIndex", Integer.toString(colorIndex));
+
+		try {
+			Files.createDirectories(file.getParent());
+			try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
+				properties.store(writer, "Surveyor add-on Pristine popup settings");
+			}
+			return true;
+		} catch (IOException exception) {
+			LOGGER.error("Could not save Pristine popup settings to {}", file, exception);
+			return false;
+		}
+	}
+
+	private static Path configFile() {
+		return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
+	}
+
+	private static float readNumberScale(String value, Path file) {
+		if (value == null) return DEFAULT_NUMBER_SCALE;
+		try {
+			float parsed = Float.parseFloat(value);
+			if (!Float.isFinite(parsed)) throw new NumberFormatException("not finite");
+			return clampNumberScale(parsed);
+		} catch (NumberFormatException exception) {
+			LOGGER.warn("Invalid numberScale in {}; using default", file, exception);
+			return DEFAULT_NUMBER_SCALE;
+		}
+	}
+
+	private static int readDuration(String value, Path file) {
+		if (value == null) return DEFAULT_DURATION_MILLIS;
+		try {
+			return clampDurationMillis(Integer.parseInt(value));
+		} catch (NumberFormatException exception) {
+			LOGGER.warn("Invalid durationMillis in {}; using default", file, exception);
+			return DEFAULT_DURATION_MILLIS;
+		}
+	}
+
+	private static float readNameScale(String value, Path file) {
+		if (value == null) return DEFAULT_NAME_SCALE;
+		try {
+			float parsed = Float.parseFloat(value);
+			if (!Float.isFinite(parsed)) throw new NumberFormatException("not finite");
+			return clampNameScale(parsed);
+		} catch (NumberFormatException exception) {
+			LOGGER.warn("Invalid nameScale in {}; using default", file, exception);
+			return DEFAULT_NAME_SCALE;
+		}
+	}
+
+	private static int readColorIndex(String value, Path file) {
+		if (value == null) return 0;
+		try {
+			int parsed = Integer.parseInt(value);
+			if (parsed >= 0 && parsed < COLORS.length) return parsed;
+			LOGGER.warn("Invalid colorIndex in {}; using default", file);
+			return 0;
+		} catch (NumberFormatException exception) {
+			LOGGER.warn("Invalid colorIndex in {}; using default", file, exception);
+			return 0;
+		}
+	}
+
+	private static boolean readBoolean(String value, String property, Path file, boolean defaultValue) {
+		if (value == null) return defaultValue;
+		if (value.equalsIgnoreCase("true")) return true;
+		if (value.equalsIgnoreCase("false")) return false;
+		LOGGER.warn("Invalid {} in {}; using default", property, file);
+		return defaultValue;
+	}
+}

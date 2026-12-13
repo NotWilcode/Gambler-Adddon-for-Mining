@@ -1,9 +1,9 @@
 {
 	"schemaVersion": 1,
-	"id": "surveyor_gambler",
+	"id": "surveyor_addon",
 	"version": "${version}",
-	"name": "Gambler: Surveyor Add-on",
-	"description": "Casino-themed HUD looks and shaft-entry slot machine for Surveyor.",
+	"name": "Surveyor Add-on",
+	"description": "A custom HUD look, shaft-entry overlay, and Pristine reward popups for Surveyor.",
 	"authors": [
 		"Nick"
 	],
@@ -11,7 +11,7 @@
 	"environment": "client",
 	"entrypoints": {
 		"client": [
-			"dev.skysurveyor.gambler.Gambler"
+			"dev.skysurveyor.addon.SurveyorAddon"
 		]
 	},
 	"depends": {

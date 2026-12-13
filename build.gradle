@@ -3,7 +3,7 @@ plugins {
 }
 
 base {
-	archivesName = 'surveyor-gambler'
+	archivesName = 'surveyor-addon'
 }
 
 repositories {
@@ -15,6 +15,7 @@ repositories {
 dependencies {
 	minecraft "com.mojang:minecraft:${minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${loader_version}"
+	compileOnly "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 	compileOnly files("../Surveyor/build/libs/skysurveyor-${surveyor_version}.jar")
 	testImplementation files("../Surveyor/build/libs/skysurveyor-${surveyor_version}.jar")
 

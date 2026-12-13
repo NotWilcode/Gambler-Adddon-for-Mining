@@ -1,36 +1,36 @@
-package dev.skysurveyor.gambler;
+package dev.skysurveyor.addon;
 
 import dev.skysurveyor.api.look.LookAddon;
 import dev.skysurveyor.api.look.LookEntryContext;
-import dev.skysurveyor.gambler.hud.GamblerEntrySlot;
-import dev.skysurveyor.gambler.looks.GamblerPaint;
+import dev.skysurveyor.addon.look.SurveyorPaint;
+import dev.skysurveyor.addon.ui.ShaftEntryOverlay;
 import dev.skysurveyor.looks.Buf;
 import dev.skysurveyor.looks.El;
 
-public final class GamblerLook implements LookAddon {
+public final class SurveyorLook implements LookAddon {
 	@Override
 	public String id() {
-		return "gambler";
+		return "surveyor_addon";
 	}
 
 	@Override
 	public String label() {
-		return "Gambler";
+		return "Surveyor";
 	}
 
 	@Override
 	public String description() {
-		return "Green felt, gold trim and poker-chip accents.";
+		return "A green-and-gold look with animated shaft-entry details.";
 	}
 
 	@Override
 	public int[] room(boolean ground) {
-		return GamblerPaint.room(ground);
+		return SurveyorPaint.room(ground);
 	}
 
 	@Override
 	public Buf paint(El element, int accent, double opacity, long time) {
-		return GamblerPaint.paint(element, new GamblerPaint.Opts(accent, opacity, time));
+		return SurveyorPaint.paint(element, new SurveyorPaint.Opts(accent, opacity, time));
 	}
 
 	@Override
@@ -45,7 +45,7 @@ public final class GamblerLook implements LookAddon {
 
 	@Override
 	public boolean drawEntryTitle(LookEntryContext context) {
-		GamblerEntrySlot.draw(context);
+		ShaftEntryOverlay.draw(context);
 		return true;
 	}
 }

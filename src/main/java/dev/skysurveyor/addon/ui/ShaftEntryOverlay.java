@@ -1,4 +1,4 @@
-package dev.skysurveyor.gambler.hud;
+package dev.skysurveyor.addon.ui;
 
 import java.util.List;
 import java.util.Locale;
@@ -16,8 +16,7 @@ import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.hud.EntryShaft;
-
-public final class GamblerEntrySlot {
+public final class ShaftEntryOverlay {
 	private static final long TYPE_SPIN_MILLIS = 180;
 	private static final long POST_ROLL_MILLIS = 2_000;
 	private static final List<String> CORPSE_SYMBOLS = List.of("Lapis", "Umber", "Tungsten", "Vanguard", "None");
@@ -46,7 +45,7 @@ public final class GamblerEntrySlot {
 		private boolean verdictPlayed;
 	}
 
-	private GamblerEntrySlot() {
+	private ShaftEntryOverlay() {
 	}
 
 	static boolean typeSpinning(long elapsed) {
@@ -118,7 +117,7 @@ public final class GamblerEntrySlot {
 				serverEventText(facts.event()), white, alpha);
 		drawDetail(graphics, font, innerLeft + detailWidth + 10, top + 224, detailWidth, 38, "§6STAY OR GO",
 				payoutText(facts, verdictEnabled, corpsesKnown), white, alpha);
-		center(graphics, font, "§8- §6GOOD LUCK §8-", left + width / 2, top + 267, innerWidth, white);
+		center(graphics, font, "§8- §6ENTRY SUMMARY §8-", left + width / 2, top + 267, innerWidth, white);
 	}
 
 	private static void updateAnimation(EntryShaft facts, boolean corpsesKnown, long elapsed) {
@@ -173,8 +172,8 @@ public final class GamblerEntrySlot {
 	private static SoundEvent verdictSound(VerdictTier tier) {
 		return switch (tier) {
 			case BAD -> SoundEvents.NOTE_BLOCK_BASS.value();
-			case GOOD -> SoundEvents.EXPERIENCE_ORB_PICKUP;
-			case GREAT -> SoundEvents.PLAYER_LEVELUP;
+			case GOOD -> SoundEvents.NOTE_BLOCK_BIT.value();
+			case GREAT -> SoundEvents.NOTE_BLOCK_CHIME.value();
 		};
 	}
 
@@ -213,7 +212,7 @@ public final class GamblerEntrySlot {
 		fill(graphics, x + 18, y + 16, width - 36, 24, 0xFF781D22, alpha);
 		fill(graphics, x + 20, y + 17, width - 40, 1, PALE_GOLD, alpha);
 		fill(graphics, x + 20, y + 38, width - 40, 1, GOLD, alpha);
-		center(graphics, font, "§6§lSHAFT JACKPOT", x + width / 2, y + 23, width - 62, white);
+		center(graphics, font, "§6§lSHAFT ENTRY", x + width / 2, y + 23, width - 62, white);
 
 		int lights = Math.max(8, (width - 34) / 14);
 		for (int i = 0; i < lights; i++) {
