@@ -3,7 +3,6 @@ package dev.skysurveyor.addon;
 import dev.skysurveyor.api.look.LookAddon;
 import dev.skysurveyor.api.look.LookEntryContext;
 import dev.skysurveyor.addon.look.SurveyorPaint;
-import dev.skysurveyor.addon.ui.ShaftEntryOverlay;
 import dev.skysurveyor.looks.Buf;
 import dev.skysurveyor.looks.El;
 
@@ -15,12 +14,12 @@ public final class SurveyorLook implements LookAddon {
 
 	@Override
 	public String label() {
-		return "Surveyor";
+		return "Gambler";
 	}
 
 	@Override
 	public String description() {
-		return "A green-and-gold look with animated shaft-entry details.";
+		return "A green-and-gold gambling look for Surveyor.";
 	}
 
 	@Override
@@ -45,7 +44,6 @@ public final class SurveyorLook implements LookAddon {
 
 	@Override
 	public boolean drawEntryTitle(LookEntryContext context) {
-		ShaftEntryOverlay.draw(context);
 		return true;
 	}
 }

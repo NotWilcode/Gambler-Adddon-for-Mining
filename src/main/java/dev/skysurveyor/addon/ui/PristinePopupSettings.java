@@ -56,6 +56,8 @@ public final class PristinePopupSettings {
 	private static final float MAX_NAME_SCALE = 3.0f;
 	private static final int MIN_DURATION_MILLIS = 500;
 	private static final int MAX_DURATION_MILLIS = 5_000;
+	private static final int MIN_POSITION_OFFSET = -4_096;
+	private static final int MAX_POSITION_OFFSET = 4_096;
 	private static final String[] COLOR_NAMES = { "Gold", "White", "Green", "Red", "Blue", "Purple" };
 	private static final int[] COLORS = { 0xFFFFC84A, 0xFFFFFFFF, 0xFF55D795, 0xFFFF5C65, 0xFF63A9FF, 0xFFC084FC };
 	private static final boolean[] EFFECTS = new boolean[Effect.values().length];
@@ -67,6 +69,12 @@ public final class PristinePopupSettings {
 	private static boolean matchGemstoneColor;
 	private static boolean showGemstoneIcon;
 	private static int colorIndex;
+	private static int comboOffsetX;
+	private static int comboOffsetY;
+	private static int toastOffsetX;
+	private static int toastOffsetY;
+	private static int bannerOffsetX;
+	private static int bannerOffsetY;
 
 	static {
 		Arrays.fill(EFFECTS, true);
@@ -113,6 +121,30 @@ public final class PristinePopupSettings {
 
 	public static String colorName() {
 		return COLOR_NAMES[colorIndex];
+	}
+
+	static int comboOffsetX() {
+		return comboOffsetX;
+	}
+
+	static int comboOffsetY() {
+		return comboOffsetY;
+	}
+
+	static int toastOffsetX() {
+		return toastOffsetX;
+	}
+
+	static int toastOffsetY() {
+		return toastOffsetY;
+	}
+
+	static int bannerOffsetX() {
+		return bannerOffsetX;
+	}
+
+	static int bannerOffsetY() {
+		return bannerOffsetY;
 	}
 
 	static int selectedColor() {
@@ -169,6 +201,10 @@ public final class PristinePopupSettings {
 		return Math.max(MIN_DURATION_MILLIS, Math.min(MAX_DURATION_MILLIS, value));
 	}
 
+	static int clampPositionOffset(int value) {
+		return Math.max(MIN_POSITION_OFFSET, Math.min(MAX_POSITION_OFFSET, value));
+	}
+
 	public static void load() {
 		Path file = configFile();
 		if (!Files.exists(file)) return;
@@ -189,6 +225,12 @@ public final class PristinePopupSettings {
 		matchGemstoneColor = readBoolean(properties.getProperty("matchGemstoneColor"), "matchGemstoneColor", file, false);
 		showGemstoneIcon = readBoolean(properties.getProperty("showGemstoneIcon"), "showGemstoneIcon", file, false);
 		colorIndex = readColorIndex(properties.getProperty("colorIndex"), file);
+		comboOffsetX = readPositionOffset(properties.getProperty("comboOffsetX"), "comboOffsetX", file);
+		comboOffsetY = readPositionOffset(properties.getProperty("comboOffsetY"), "comboOffsetY", file);
+		toastOffsetX = readPositionOffset(properties.getProperty("toastOffsetX"), "toastOffsetX", file);
+		toastOffsetY = readPositionOffset(properties.getProperty("toastOffsetY"), "toastOffsetY", file);
+		bannerOffsetX = readPositionOffset(properties.getProperty("bannerOffsetX"), "bannerOffsetX", file);
+		bannerOffsetY = readPositionOffset(properties.getProperty("bannerOffsetY"), "bannerOffsetY", file);
 		for (Effect effect : Effect.values()) {
 			String property = "effect." + effect.key();
 			EFFECTS[effect.ordinal()] = readBoolean(properties.getProperty(property), property, file, true);
@@ -206,6 +248,12 @@ public final class PristinePopupSettings {
 		properties.setProperty("matchGemstoneColor", Boolean.toString(matchGemstoneColor));
 		properties.setProperty("showGemstoneIcon", Boolean.toString(showGemstoneIcon));
 		properties.setProperty("colorIndex", Integer.toString(colorIndex));
+		properties.setProperty("comboOffsetX", Integer.toString(comboOffsetX));
+		properties.setProperty("comboOffsetY", Integer.toString(comboOffsetY));
+		properties.setProperty("toastOffsetX", Integer.toString(toastOffsetX));
+		properties.setProperty("toastOffsetY", Integer.toString(toastOffsetY));
+		properties.setProperty("bannerOffsetX", Integer.toString(bannerOffsetX));
+		properties.setProperty("bannerOffsetY", Integer.toString(bannerOffsetY));
 		for (Effect effect : Effect.values()) {
 			properties.setProperty("effect." + effect.key(), Boolean.toString(EFFECTS[effect.ordinal()]));
 		}
@@ -245,6 +293,16 @@ public final class PristinePopupSettings {
 		} catch (NumberFormatException exception) {
 			LOGGER.warn("Invalid durationMillis in {}; using default", file, exception);
 			return DEFAULT_DURATION_MILLIS;
+		}
+	}
+
+	private static int readPositionOffset(String value, String property, Path file) {
+		if (value == null) return 0;
+		try {
+			return clampPositionOffset(Integer.parseInt(value));
+		} catch (NumberFormatException exception) {
+			LOGGER.warn("Invalid {} in {}; using default", property, file, exception);
+			return 0;
 		}
 	}
 

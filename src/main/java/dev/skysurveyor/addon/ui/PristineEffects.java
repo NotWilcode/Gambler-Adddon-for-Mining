@@ -22,10 +22,8 @@ import net.minecraft.util.ARGB;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.addon.SurveyorBridge;
 import dev.skysurveyor.addon.ui.PristinePopupSettings.Effect;
-import dev.skysurveyor.hud.HudValue;
-import dev.skysurveyor.hud.HudValue.Range;
 
 /**
  * Everything that happens around a Pristine proc besides the popup itself: combo, sounds, particles,
@@ -220,7 +218,7 @@ public final class PristineEffects {
 	private static Double readSessionProfit() {
 		if (!coinSourceOk) return null;
 		try {
-			return Surveyor.HUD.data().number(HudValue.COINS, Range.SESSION, false);
+			return SurveyorBridge.sessionProfit();
 		} catch (RuntimeException | LinkageError exception) {
 			coinSourceOk = false;
 			LOGGER.warn("Could not read session coins from Surveyor; coin milestones and coins/hour are off", exception);
@@ -435,8 +433,8 @@ public final class PristineEffects {
 		float jy = jitter == 0f ? 0f : (RANDOM.nextFloat() - 0.5f) * 2f * jitter;
 
 		float textWidth = font.width(text) * scale;
-		float left = 12;
-		float top = graphics.guiHeight() * 0.33f;
+		float left = 12 + PristinePopupSettings.comboOffsetX();
+		float top = graphics.guiHeight() * 0.33f + PristinePopupSettings.comboOffsetY();
 		PristineText.draw(graphics, font, text, left + textWidth / 2f + jx, top + jy, scale, color, 255,
 				new PristineText.Style(combo >= 5, false, 0f), now);
 
@@ -481,7 +479,7 @@ public final class PristineEffects {
 
 		int width = graphics.guiWidth();
 		int boxHeight = font.lineHeight + 8;
-		int baseY = graphics.guiHeight() * 3 / 10;
+		int baseY = graphics.guiHeight() * 3 / 10 + PristinePopupSettings.toastOffsetY();
 		boolean styled = PristinePopupSettings.isOn(Effect.RARITY);
 		for (int i = 0; i < TOASTS.size(); i++) {
 			Toast toast = TOASTS.get(i);
@@ -497,7 +495,8 @@ public final class PristineEffects {
 
 			float slide = PristineMotion.clamp01((now - toast.bornAt) / 220f);
 			slide = 1f - (1f - slide) * (1f - slide) * (1f - slide);
-			int x = width - boxWidth - 6 + (int) ((1f - slide) * (boxWidth + 10));
+			int x = width - boxWidth - 6 + PristinePopupSettings.toastOffsetX()
+					+ (int) ((1f - slide) * (boxWidth + 10));
 			int y = baseY + i * (boxHeight + 3);
 			int gemColor = PristineRewardPopups.gemstoneColor(toast.gemstone);
 
@@ -552,8 +551,8 @@ public final class PristineEffects {
 
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
-		int centerX = width / 2;
-		int y = height * 18 / 100;
+		int centerX = width / 2 + PristinePopupSettings.bannerOffsetX();
+		int y = height * 18 / 100 + PristinePopupSettings.bannerOffsetY();
 		float titleScale = spec.milestone() ? 4.0f : 3.0f;
 		float pop = PristineMotion.popScale(age);
 		int titleHeight = (int) Math.ceil(font.lineHeight * titleScale);

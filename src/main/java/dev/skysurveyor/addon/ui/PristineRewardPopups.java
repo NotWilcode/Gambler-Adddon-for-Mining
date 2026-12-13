@@ -12,7 +12,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
 
 import dev.skysurveyor.addon.ui.PristinePopupSettings.Effect;
-import dev.skysurveyor.data.ItemNames;
+import dev.skysurveyor.addon.SurveyorBridge;
 
 public final class PristineRewardPopups {
 	private static final Pattern PRISTINE_MESSAGE = Pattern.compile("^PRISTINE! You found (.+?) x([0-9][0-9,]*)!$");
@@ -161,7 +161,7 @@ public final class PristineRewardPopups {
 	}
 
 	private static String displayIcon(String gemstone) {
-		return PristinePopupSettings.showGemstoneIcon() ? ItemNames.current().icon(gemstone).strip() : "";
+		return PristinePopupSettings.showGemstoneIcon() ? SurveyorBridge.gemstoneIcon(gemstone) : "";
 	}
 
 	public static void draw(GuiGraphicsExtractor graphics, Font font) {

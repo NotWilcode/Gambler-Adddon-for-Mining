@@ -1,6 +1,8 @@
-# Surveyor Add-on
+# Gambler
 
-This Fabric client addon adds a custom HUD look, animated shaft-entry overlay, and a pile of juice for Pristine gemstone rewards in Surveyor.
+This Fabric client mod runs on its own and adds a shaft-entry roll wheel plus Pristine gemstone reward popups and effects. When Surveyor is installed, Gambler also registers its custom look as an optional Surveyor extension.
+
+The shaft wheel remains available whether or not Gambler's Surveyor look is selected. Without Surveyor, it detects shafts and corpse results from the in-game scoreboard and tab list. Surveyor is optional; Fabric API is still required.
 
 ## Pristine effects
 
@@ -18,11 +20,15 @@ Every `PRISTINE! You found <gem> xN!` chat line becomes a popup plus:
 
 Press `O` in-game (or change the key under Controls) for popup settings. **More effects...** has a toggle for every effect above and test buttons. Settings are saved in `config/surveyor-addon.properties`.
 
+The same properties file supports integer pixel offsets for the fixed-position overlays: `comboOffsetX`/`comboOffsetY`, `toastOffsetX`/`toastOffsetY`, and `bannerOffsetX`/`bannerOffsetY`. All default to `0`, preserving their current positions; positive X moves right and positive Y moves down. Values are limited to -4096 through 4096. Edit the file while the game is closed for the changes to load on next startup.
+
+Session-coin milestones, coins-per-hour records, and gemstone item icons use Surveyor data and are unavailable when Gambler is running without Surveyor.
+
 Tier thresholds live in `PristineTier` and are guesses; tune them to your real proc sizes.
 
 ## Build
 
-Build with `gradlew build`. The Surveyor mod JAR must be available at `../Surveyor/build/libs/skysurveyor-${surveyor_version}.jar`.
+Build with `gradlew build`. The Surveyor API JAR at `../Surveyor/build/libs/skysurveyor-${surveyor_version}.jar` is needed to compile the optional extension integration; it is not required to run Gambler.
 
 ## License
 

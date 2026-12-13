@@ -55,6 +55,9 @@ class PristineRewardPopupsTest {
 		assertEquals(3.0f, PristinePopupSettings.clampNameScale(4.0f));
 		assertEquals(500, PristinePopupSettings.clampDurationMillis(100));
 		assertEquals(5_000, PristinePopupSettings.clampDurationMillis(8_000));
+		assertEquals(-4_096, PristinePopupSettings.clampPositionOffset(-5_000));
+		assertEquals(4_096, PristinePopupSettings.clampPositionOffset(5_000));
+		assertEquals(125, PristinePopupSettings.clampPositionOffset(125));
 	}
 
 	@Test

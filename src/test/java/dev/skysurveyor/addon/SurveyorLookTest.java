@@ -19,7 +19,7 @@ class SurveyorLookTest {
 		LookAddonRegistry.register(addon);
 
 		assertSame(addon, LookAddonRegistry.find("surveyor_addon"));
-		assertEquals("Surveyor", SettingsList.label("surveyor_addon"));
+		assertEquals("Gambler", SettingsList.label("surveyor_addon"));
 		assertTrue(LooksSettings.DEFAULTS.withLook("surveyor_addon").on(LocalDate.of(2027, 6, 1)));
 		assertEquals(60, addon.entryFadeInMillis());
 		assertEquals(120, addon.entryFadeOutMillis());
