@@ -22,6 +22,14 @@ class MiningXpTest {
 		assertEquals(-1, MiningLevels.levelForRequirement(12_345));
 		assertEquals(147_425L + 42_233L, MiningXp.totalFor(new MiningXp.Reading(42_233, 75_000)));
 	}
+
+    @Test
+    void linesPastLevelSixtyAddToTheLevelSixtyTotal() {
+        MiningXp.Reading r = MiningXp.parseActionBar("+158.8 Mining (232,386,645/0)");
+        assertEquals(new MiningXp.Reading(232_386_645L, 0), r);
+        assertEquals(344_059_070L, MiningXp.totalFor(r));
+        assertEquals(82, MiningLevels.levelFor(344_059_070L));
+    }
 }
 
 class MiningLevelsTest {

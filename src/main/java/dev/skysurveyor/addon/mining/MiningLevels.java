@@ -54,7 +54,7 @@ public final class MiningLevels {
 	}
 
 	public static int levelForRequirement(long needed) {
-		for (int level = 1; level <= MAX_LEVEL; level++) {
+		for (int level = 1; level <= 60; level++) {
 			long exp = levelExp(level);
 			if (Math.abs(exp - needed) <= exp * 0.01) return level;
 		}
