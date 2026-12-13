@@ -47,6 +47,9 @@ public final class SurveyorAddon implements ClientModInitializer {
 		HudElementRegistry.attachElementAfter(VanillaHudElements.CHAT,
 				Identifier.fromNamespaceAndPath("surveyor_addon", "mining_xp_bar"),
 				(graphics, delta) -> MiningXpBar.draw(graphics, Minecraft.getInstance().font));
+		HudElementRegistry.attachElementAfter(VanillaHudElements.CHAT,
+				Identifier.fromNamespaceAndPath("surveyor_addon", "pristine_reward_popups"),
+				(graphics, delta) -> PristineRewardPopups.draw(graphics, Minecraft.getInstance().font));
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> MiningXp.saveIfDirty());
 		KeyMappingHelper.registerKeyMapping(POPUP_SETTINGS_KEY);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

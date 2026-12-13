@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 
 public final class PristinePopupSettingsScreen extends Screen {
 	private static final int PANEL_WIDTH = 320;
-	private static final int PANEL_HEIGHT = 278;
+	private static final int PANEL_HEIGHT = 300;
 	private final Screen parent;
 	private String saveStatus = "";
 
@@ -36,9 +36,12 @@ public final class PristinePopupSettingsScreen extends Screen {
 		addRenderableWidget(toggleButton(center, top + 196, () -> toggleBackground()));
 		addRenderableWidget(Button.builder(Component.literal("More effects..."),
 				widget -> minecraft.gui.setScreen(new PristineEffectsScreen(this)))
-				.bounds(center - 60, top + 220, 120, 18).build());
+				.bounds(center - 125, top + 220, 120, 18).build());
+		addRenderableWidget(Button.builder(Component.literal("Move GUIs..."),
+				widget -> minecraft.gui.setScreen(new PristineGuiPositionsScreen(this)))
+				.bounds(center + 5, top + 220, 120, 18).build());
 		addRenderableWidget(Button.builder(Component.literal("Done"), widget -> onClose())
-				.bounds(center - 50, top + 254, 100, 18).build());
+				.bounds(center - 50, top + 276, 100, 18).build());
 	}
 
 	private Button button(String label, int x, int y, Runnable action) {

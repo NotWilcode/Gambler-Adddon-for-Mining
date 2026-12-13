@@ -198,8 +198,9 @@ public final class StandaloneShaftWheel {
 		long elapsed = System.currentTimeMillis() - startedAt;
 		if (!visible(elapsed) || Minecraft.getInstance().gui.hud.isHidden()) return;
 
-		int left = 12;
-		int top = graphics.guiHeight() - PANEL_HEIGHT - 12;
+		int left = 12 + PristinePopupSettings.guiOffsetX(PristinePopupSettings.GuiPosition.SHAFT_ENTRY);
+		int top = graphics.guiHeight() - PANEL_HEIGHT - 12
+				+ PristinePopupSettings.guiOffsetY(PristinePopupSettings.GuiPosition.SHAFT_ENTRY);
 		graphics.fill(left - 3, top - 3, left + PANEL_WIDTH + 3, top + PANEL_HEIGHT + 3, 0xA0000000);
 		graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, PANEL);
 		graphics.outline(left, top, PANEL_WIDTH, PANEL_HEIGHT, GOLD);

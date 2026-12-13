@@ -15,6 +15,24 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class PristinePopupSettings {
+	public enum GuiPosition {
+		MINING_XP("Mining XP bar"),
+		SHAFT_ENTRY("Shaft entry"),
+		COMBO("Combo"),
+		TOASTS("Toast feed"),
+		BANNER("Record/milestone banner");
+
+		private final String label;
+
+		GuiPosition(String label) {
+			this.label = label;
+		}
+
+		String label() {
+			return label;
+		}
+	}
+
 	/** Every juice effect can be switched off on its own. All default to on. */
 	public enum Effect {
 		COMBO("combo", "Combo counter"),
@@ -75,6 +93,10 @@ public final class PristinePopupSettings {
 	private static int toastOffsetY;
 	private static int bannerOffsetX;
 	private static int bannerOffsetY;
+	private static int miningXpOffsetX;
+	private static int miningXpOffsetY;
+	private static int shaftEntryOffsetX;
+	private static int shaftEntryOffsetY;
 
 	static {
 		Arrays.fill(EFFECTS, true);
@@ -145,6 +167,51 @@ public final class PristinePopupSettings {
 
 	static int bannerOffsetY() {
 		return bannerOffsetY;
+	}
+
+	public static int guiOffsetX(GuiPosition position) {
+		return switch (position) {
+			case MINING_XP -> miningXpOffsetX;
+			case SHAFT_ENTRY -> shaftEntryOffsetX;
+			case COMBO -> comboOffsetX;
+			case TOASTS -> toastOffsetX;
+			case BANNER -> bannerOffsetX;
+		};
+	}
+
+	public static int guiOffsetY(GuiPosition position) {
+		return switch (position) {
+			case MINING_XP -> miningXpOffsetY;
+			case SHAFT_ENTRY -> shaftEntryOffsetY;
+			case COMBO -> comboOffsetY;
+			case TOASTS -> toastOffsetY;
+			case BANNER -> bannerOffsetY;
+		};
+	}
+
+	static void adjustGuiPosition(GuiPosition position, int deltaX, int deltaY) {
+		switch (position) {
+			case MINING_XP -> {
+				miningXpOffsetX = clampPositionOffset(miningXpOffsetX + deltaX);
+				miningXpOffsetY = clampPositionOffset(miningXpOffsetY + deltaY);
+			}
+			case SHAFT_ENTRY -> {
+				shaftEntryOffsetX = clampPositionOffset(shaftEntryOffsetX + deltaX);
+				shaftEntryOffsetY = clampPositionOffset(shaftEntryOffsetY + deltaY);
+			}
+			case COMBO -> {
+				comboOffsetX = clampPositionOffset(comboOffsetX + deltaX);
+				comboOffsetY = clampPositionOffset(comboOffsetY + deltaY);
+			}
+			case TOASTS -> {
+				toastOffsetX = clampPositionOffset(toastOffsetX + deltaX);
+				toastOffsetY = clampPositionOffset(toastOffsetY + deltaY);
+			}
+			case BANNER -> {
+				bannerOffsetX = clampPositionOffset(bannerOffsetX + deltaX);
+				bannerOffsetY = clampPositionOffset(bannerOffsetY + deltaY);
+			}
+		}
 	}
 
 	static int selectedColor() {
@@ -231,6 +298,10 @@ public final class PristinePopupSettings {
 		toastOffsetY = readPositionOffset(properties.getProperty("toastOffsetY"), "toastOffsetY", file);
 		bannerOffsetX = readPositionOffset(properties.getProperty("bannerOffsetX"), "bannerOffsetX", file);
 		bannerOffsetY = readPositionOffset(properties.getProperty("bannerOffsetY"), "bannerOffsetY", file);
+		miningXpOffsetX = readPositionOffset(properties.getProperty("miningXpOffsetX"), "miningXpOffsetX", file);
+		miningXpOffsetY = readPositionOffset(properties.getProperty("miningXpOffsetY"), "miningXpOffsetY", file);
+		shaftEntryOffsetX = readPositionOffset(properties.getProperty("shaftEntryOffsetX"), "shaftEntryOffsetX", file);
+		shaftEntryOffsetY = readPositionOffset(properties.getProperty("shaftEntryOffsetY"), "shaftEntryOffsetY", file);
 		for (Effect effect : Effect.values()) {
 			String property = "effect." + effect.key();
 			EFFECTS[effect.ordinal()] = readBoolean(properties.getProperty(property), property, file, true);
@@ -254,6 +325,10 @@ public final class PristinePopupSettings {
 		properties.setProperty("toastOffsetY", Integer.toString(toastOffsetY));
 		properties.setProperty("bannerOffsetX", Integer.toString(bannerOffsetX));
 		properties.setProperty("bannerOffsetY", Integer.toString(bannerOffsetY));
+		properties.setProperty("miningXpOffsetX", Integer.toString(miningXpOffsetX));
+		properties.setProperty("miningXpOffsetY", Integer.toString(miningXpOffsetY));
+		properties.setProperty("shaftEntryOffsetX", Integer.toString(shaftEntryOffsetX));
+		properties.setProperty("shaftEntryOffsetY", Integer.toString(shaftEntryOffsetY));
 		for (Effect effect : Effect.values()) {
 			properties.setProperty("effect." + effect.key(), Boolean.toString(EFFECTS[effect.ordinal()]));
 		}

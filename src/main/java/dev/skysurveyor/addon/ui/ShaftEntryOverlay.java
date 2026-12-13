@@ -97,8 +97,8 @@ public final class ShaftEntryOverlay {
 
 		int width = Math.min(320, Math.max(180, graphics.guiWidth() - 48));
 		int height = 390;
-		int left = (graphics.guiWidth() - width) / 2;
-		int top = (graphics.guiHeight() - height) / 2;
+		int left = (graphics.guiWidth() - width) / 2 + PristinePopupSettings.guiOffsetX(PristinePopupSettings.GuiPosition.SHAFT_ENTRY);
+		int top = (graphics.guiHeight() - height) / 2 + PristinePopupSettings.guiOffsetY(PristinePopupSettings.GuiPosition.SHAFT_ENTRY);
 		int white = ARGB.white(alpha);
 
 		cabinet(graphics, left, top, width, height, elapsed, alpha);

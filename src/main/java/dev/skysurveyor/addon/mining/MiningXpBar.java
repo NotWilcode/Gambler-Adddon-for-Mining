@@ -6,6 +6,9 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
 
+import dev.skysurveyor.addon.ui.PristinePopupSettings;
+import dev.skysurveyor.addon.ui.PristinePopupSettings.GuiPosition;
+
 public final class MiningXpBar {
 	private static final int BAR_WIDTH = 182;
 	private static final int BAR_HEIGHT = 6;
@@ -29,8 +32,8 @@ public final class MiningXpBar {
 
 	public static void draw(GuiGraphicsExtractor graphics, Font font) {
 		MiningLevels.Progress p = MiningXp.progress();
-		int x = (graphics.guiWidth() - BAR_WIDTH) / 2;
-		int y = 22;
+		int x = (graphics.guiWidth() - BAR_WIDTH) / 2 + PristinePopupSettings.guiOffsetX(GuiPosition.MINING_XP);
+		int y = 22 + PristinePopupSettings.guiOffsetY(GuiPosition.MINING_XP);
 		float flash = flash(MiningXp.millisSinceLevelUp());
 
 		graphics.fill(x - 2, y - 2, x + BAR_WIDTH + 2, y + BAR_HEIGHT + 2, 0xA0000000);
