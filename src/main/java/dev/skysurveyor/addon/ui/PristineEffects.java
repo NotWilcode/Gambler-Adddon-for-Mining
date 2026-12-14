@@ -101,7 +101,7 @@ public final class PristineEffects {
 	private record Cue(long at, SoundEvent sound, float pitch, float volume) {
 	}
 
-	private record BannerSpec(String key, String title, String subtitle, int color, boolean milestone, long millis) {
+	public record BannerSpec(String key, String title, String subtitle, int color, boolean milestone, long millis) {
 	}
 
 	private static final class ActiveBanner {
@@ -165,6 +165,7 @@ public final class PristineEffects {
 	static void onProc(String gemstone, int amount, PristineTier tier, float centerX, float centerY, boolean preview) {
 		long now = nowMillis();
 		int combo = COMBO.hit(now);
+		COMBO.triggerBonus(combo, now);
 		comboBumpAt = now;
 		if (combo == 1) comboRecordShown = false;
 
@@ -297,14 +298,14 @@ public final class PristineEffects {
 
 	// ---- flash / vignette / shake --------------------------------------------------------------------------------
 
-	private static void triggerFlash(float strength, long now) {
+	static void triggerFlash(float strength, long now) {
 		if (PristineMotion.flash(now - flashStart, flashStrength) < strength) {
 			flashStart = now;
 			flashStrength = strength;
 		}
 	}
 
-	private static void triggerShake(float amplitude, long millis, long now) {
+	static void triggerShake(float amplitude, long millis, long now) {
 		long elapsed = now - shakeStart;
 		float current = elapsed < shakeMillis ? shakeAmplitude * (1f - elapsed / (float) shakeMillis) : 0f;
 		if (amplitude >= current) {
@@ -351,7 +352,7 @@ public final class PristineEffects {
 
 	// ---- particles -----------------------------------------------------------------------------------------------
 
-	private static void spawnParticles(float x0, float y0, float x1, float y1, int count, int baseColor,
+	public static void spawnParticles(float x0, float y0, float x1, float y1, int count, int baseColor,
 			boolean rainbow, float speed, long now) {
 		if (!PristinePopupSettings.isOn(Effect.PARTICLES)) return;
 		for (int i = 0; i < count; i++) {
@@ -514,7 +515,7 @@ public final class PristineEffects {
 
 	// ---- banners ---------------------------------------------------------------------------------------------------
 
-	private static void enqueue(BannerSpec spec) {
+	public static void enqueue(BannerSpec spec) {
 		BANNER_QUEUE.removeIf(queued -> queued.key().equals(spec.key()));
 		BANNER_QUEUE.addLast(spec);
 		while (BANNER_QUEUE.size() > 4) BANNER_QUEUE.pollFirst();

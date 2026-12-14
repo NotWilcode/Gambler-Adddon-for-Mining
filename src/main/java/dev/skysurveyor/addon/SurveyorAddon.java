@@ -4,6 +4,7 @@ import java.lang.reflect.InvocationTargetException;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import dev.skysurveyor.addon.mining.MiningChallenges;
 import dev.skysurveyor.addon.mining.MiningXp;
 import dev.skysurveyor.addon.mining.MiningXpBar;
 import dev.skysurveyor.addon.ui.PristineEffects;
@@ -29,16 +30,25 @@ public final class SurveyorAddon implements ClientModInitializer {
 			InputConstants.Type.KEYSYM, InputConstants.KEY_O,
 			KeyMapping.Category.register(Identifier.fromNamespaceAndPath("surveyor_addon", "main")));
 
+	private static boolean miningFiestaStarted = false;
+
 	@Override
 	public void onInitializeClient() {
 		PristinePopupSettings.load();
 		PristineEffects.init();
+		// Initialize mining challenges system
+		MiningChallenges.class.getName(); // Initialize static block
 		initializeSurveyorIntegration();
 		StandaloneShaftWheel.register();
 		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
 			String text = message.getString();
 			if (overlay) {
 				MiningXp.onActionBar(text);
+				// Start fiesta meter on first mining XP
+				if (!miningFiestaStarted && MiningXp.totalXp() > 0) {
+					MiningXpBar.startFiestaMeter();
+					miningFiestaStarted = true;
+				}
 				return true;
 			}
 			return PristineRewardPopups.allowMessage(text);

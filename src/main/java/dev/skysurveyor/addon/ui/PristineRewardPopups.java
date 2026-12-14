@@ -11,6 +11,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
 
+import dev.skysurveyor.addon.mining.MiningChallenges;
 import dev.skysurveyor.addon.ui.PristinePopupSettings.Effect;
 import dev.skysurveyor.addon.SurveyorBridge;
 
@@ -24,8 +25,8 @@ public final class PristineRewardPopups {
 	private static final List<Popup> ACTIVE = new ArrayList<>();
 	private static final Random RANDOM = new Random();
 
-	record Reward(String gemstone, int amount) {
-		String number() {
+	public record Reward(String gemstone, int amount) {
+		public String number() {
 			return "x" + amount;
 		}
 	}
@@ -132,6 +133,10 @@ public final class PristineRewardPopups {
 				randomCoordinate(RANDOM, MARGIN, maxY), PristineEffects.nowMillis(), RANDOM.nextInt(1_000));
 		if (ACTIVE.size() >= MAX_POPUPS) ACTIVE.remove(0);
 		ACTIVE.add(popup);
+		
+		// Check if this reward completes a mining challenge
+		MiningChallenges.checkChallengeProgress(reward);
+		
 		PristineEffects.onProc(reward.gemstone(), reward.amount(), tier, popup.x() + popupWidth / 2.0f,
 				popup.y() + popupHeight / 2.0f, preview);
 	}
