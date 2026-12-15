@@ -223,7 +223,7 @@ public final class PristineRewardPopups {
 			boolean rainbow = styled && tier.rainbow();
 			if (PristinePopupSettings.showBackground()) {
 				graphics.fill(x - 4, y - 3, x + boxWidth + 4, y + boxHeight + 3, ARGB.color(alpha * 3 / 4, 0xB010211B));
-				if (styled && tier.ordinal() >= PristineTier.RARE.ordinal()) {
+				if (styled && tier.ordinal() >= PristineTier.GREAT.ordinal()) {
 					int outline = rainbow ? PristineMotion.rainbow(now, 0f) : 0xFFFFC84A;
 					graphics.outline(x - 4, y - 3, boxWidth + 8, boxHeight + 6, ARGB.color(alpha, outline));
 				}

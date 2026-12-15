@@ -13,13 +13,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PristineEffectsLogicTest {
 	@Test
 	void tiersFollowAmountAndGemGrade() {
-		assertEquals(PristineTier.COMMON, PristineTier.of("Ruby", 99));
-		assertEquals(PristineTier.UNCOMMON, PristineTier.of("Ruby", 100));
-		assertEquals(PristineTier.RARE, PristineTier.of("Ruby", 500));
-		assertEquals(PristineTier.LEGENDARY, PristineTier.of("Ruby", 2_000));
+		assertEquals(PristineTier.COMMON, PristineTier.of("Ruby", 49));
+		assertEquals(PristineTier.UNCOMMON, PristineTier.of("Ruby", 50));
+		assertEquals(PristineTier.UNCOMMON, PristineTier.of("Ruby", 99));
+		assertEquals(PristineTier.GREAT, PristineTier.of("Ruby", 100));
+		assertEquals(PristineTier.GREAT, PristineTier.of("Ruby", 149));
+		assertEquals(PristineTier.JACKPOT, PristineTier.of("Ruby", 150));
 		assertEquals(PristineTier.UNCOMMON, PristineTier.of("Perfect Ruby Gemstone", 40));
 		assertEquals(PristineTier.COMMON, PristineTier.of("Flawed Ruby Gemstone", 40));
-		assertEquals(PristineTier.LEGENDARY, PristineTier.of("Flawless Jade Gemstone", 5_000));
+		assertEquals(PristineTier.JACKPOT, PristineTier.of("Flawless Jade Gemstone", 5_000));
 	}
 
 	@Test
@@ -153,12 +155,18 @@ class PristineEffectsLogicTest {
 	}
 
 	@Test
-	void pristineMilestonesFireEveryHundred() {
+	void pristineMilestonesFireEveryHundredWithAGrandOneEveryFiveHundred() {
 		assertNull(PristineMilestones.pristine(98, 99));
 		assertNotNull(PristineMilestones.pristine(99, 100));
 		assertEquals("100 PRISTINES", PristineMilestones.pristine(99, 100).title());
+		assertFalse(PristineMilestones.pristine(99, 100).grand());
 		assertNull(PristineMilestones.pristine(100, 101));
 		assertEquals("200 PRISTINES", PristineMilestones.pristine(199, 200).title());
+		assertFalse(PristineMilestones.pristine(399, 400).grand());
+		assertTrue(PristineMilestones.pristine(499, 500).grand());
+		assertEquals("500 PRISTINES!!!", PristineMilestones.pristine(499, 500).title());
+		assertTrue(PristineMilestones.pristine(999, 1_000).grand());
+		assertFalse(PristineMilestones.pristine(599, 600).grand());
 	}
 
 	@Test

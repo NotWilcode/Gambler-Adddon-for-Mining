@@ -11,12 +11,13 @@ Every `PRISTINE! You found <gem> xN!` chat line becomes a popup plus:
 - **Combo counter**: procs within 10s of each other build an `xN COMBO!` that grows and reddens, then shatters when it expires.
 - **Rising-pitch sounds**: each proc in a combo plays a pling one semitone higher; bigger procs add a chime or full fanfare.
 - **Pop-in animation**: popups overshoot-scale in, shake on spawn, and the number counts up.
-- **Rarity tiers**: by amount (and Flawless/Perfect grade). Higher tiers get gold glow, an outline, screen flash, particles, and rainbow text.
+- **Rarity tiers**: by amount in one proc (50 uncommon, 100 GREAT, 150 JACKPOT; Flawless/Perfect grade bumps a tier). Higher tiers get gold glow, an outline, screen flash, particles, and rainbow text.
 - **Screen flash and vignette**, plus a HUD shake on the biggest procs.
 - **Particle burst** in the gem's color.
 - **Toast feed** on the right edge with slot-style rolling names; same-gem procs stack.
 - **Personal bests**: biggest proc, best combo, best coins/hour (session profit / session time, after 10 min). Saved to `config/surveyor-addon-records.properties`.
-- **Milestone banners**: every 100 lifetime pristines, 1M session coins, then every 100M, with fireworks.
+- **Milestone banners**: every 100 lifetime pristines, 1M session coins, then every 100M, with fireworks. Every 500 lifetime pristines is a bigger, longer banner with a rainbow band, a particle explosion, a fanfare and a heavier shake.
+- **Mining block effects**: sparks and glints fly off the block you are hitting and build up the longer you stay on it, then burst when it breaks. Toggle: *Mining block effects*.
 
 Press `O` in-game (or change the key under Controls) for popup settings. **More effects...** has a toggle for every effect above and test buttons. Settings are saved in `config/surveyor-addon.properties`.
 
@@ -24,7 +25,7 @@ The settings screen's **Move GUIs...** opens a drag-and-drop editor that shows e
 
 Session-coin milestones, coins-per-hour records, and gemstone item icons use Surveyor data and are unavailable when Gambler is running without Surveyor.
 
-Tier thresholds live in `PristineTier` and are guesses; tune them to your real proc sizes.
+Tier thresholds live in `PristineTier`.
 
 ## Build
 

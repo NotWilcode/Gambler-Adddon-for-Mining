@@ -44,7 +44,8 @@ public final class PristinePopupSettings {
 		PARTICLES("particles", "Particles"),
 		TOASTS("toasts", "Toast feed"),
 		RECORDS("records", "Record banners"),
-		MILESTONES("milestones", "Milestone banners");
+		MILESTONES("milestones", "Milestone banners"),
+		MINING("mining", "Mining block effects");
 
 		private final String key;
 		private final String label;

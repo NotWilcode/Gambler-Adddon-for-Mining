@@ -53,12 +53,12 @@ public final class PristineEffectsScreen extends JuicyScreen {
 			int x = left + 10;
 			int w = panelW - 20;
 			int third = (w - 2 * gap) / 3;
-			button(g, "TEST SMALL", x, y, third, 22, DopamineStyle.BLUE,
-					() -> PristineRewardPopups.preview("Flawed Jade Gemstone", 40));
-			button(g, "TEST HUGE", x + third + gap, y, third, 22, DopamineStyle.ORANGE,
-					() -> PristineRewardPopups.preview("Perfect Ruby Gemstone", 2_500));
-			button(g, "TEST MILESTONE", x + 2 * (third + gap), y, third, 22, DopamineStyle.PINK,
-					PristineEffects::previewMilestone);
+			button(g, "TEST GREAT", x, y, third, 22, DopamineStyle.BLUE,
+					() -> PristineRewardPopups.preview("Jade", 100));
+			button(g, "TEST JACKPOT", x + third + gap, y, third, 22, DopamineStyle.ORANGE,
+					() -> PristineRewardPopups.preview("Ruby", 150));
+			button(g, "TEST 500", x + 2 * (third + gap), y, third, 22, DopamineStyle.PINK,
+					PristineEffects::previewGrandMilestone);
 			y += 28;
 
 			drawRecords(g, x, y, w, recordsH, now);

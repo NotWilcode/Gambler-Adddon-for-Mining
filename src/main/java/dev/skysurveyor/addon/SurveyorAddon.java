@@ -24,8 +24,11 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class SurveyorAddon implements ClientModInitializer {
+	private static final Logger LOGGER = LoggerFactory.getLogger("surveyor-addon");
 	private static final KeyMapping POPUP_SETTINGS_KEY = new KeyMapping("key.surveyor_addon.popup_settings",
 			InputConstants.Type.KEYSYM, InputConstants.KEY_O,
 			KeyMapping.Category.register(Identifier.fromNamespaceAndPath("surveyor_addon", "main")));
@@ -69,10 +72,11 @@ public final class SurveyorAddon implements ClientModInitializer {
 		try {
 			Class<?> integration = Class.forName("dev.skysurveyor.addon.SurveyorIntegration");
 			integration.getMethod("initialize").invoke(null);
-		} catch (ClassNotFoundException | NoSuchMethodException | IllegalAccessException exception) {
-			throw new IllegalStateException("Could not initialize the optional Surveyor integration", exception);
-		} catch (InvocationTargetException exception) {
-			throw new IllegalStateException("The optional Surveyor integration failed to initialize", exception.getCause());
+		} catch (ReflectiveOperationException | LinkageError exception) {
+			Throwable cause = exception instanceof InvocationTargetException && exception.getCause() != null
+					? exception.getCause()
+					: exception;
+			LOGGER.warn("Could not initialize the optional Surveyor integration; continuing without it", cause);
 		}
 	}
 }

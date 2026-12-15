@@ -43,6 +43,7 @@ public final class PristineEffects {
 	private static final long TOAST_ROLL_MILLIS = 280;
 	private static final long RECORD_BANNER_MILLIS = 2_600;
 	private static final long MILESTONE_BANNER_MILLIS = 4_000;
+	private static final long GRAND_BANNER_MILLIS = 7_000;
 	private static final float GRAVITY = 220f;
 	private static final String[] ROLL_GEMS = { "Ruby", "Amber", "Topaz", "Jade", "Sapphire", "Amethyst", "Jasper",
 			"Opal", "Aquamarine", "Citrine", "Onyx", "Peridot" };
@@ -104,7 +105,11 @@ public final class PristineEffects {
 	private record Cue(long at, SoundEvent sound, float pitch, float volume) {
 	}
 
-	public record BannerSpec(String key, String title, String subtitle, int color, boolean milestone, long millis) {
+	public record BannerSpec(String key, String title, String subtitle, int color, boolean milestone, long millis,
+			boolean grand) {
+		public BannerSpec(String key, String title, String subtitle, int color, boolean milestone, long millis) {
+			this(key, title, subtitle, color, milestone, millis, false);
+		}
 	}
 
 	private static final class ActiveBanner {
@@ -206,10 +211,15 @@ public final class PristineEffects {
 		enqueueMilestone("preview", PristineMilestones.forCoins(PristineMilestones.MILLION));
 	}
 
+	static void previewGrandMilestone() {
+		enqueueMilestone("preview:grand", PristineMilestones.pristine(499, 500));
+	}
+
 	// ---- per-frame update --------------------------------------------------------------------------------------
 
 	static void tick(long now) {
 		playDueCues(now);
+		MiningEffects.onFrame(now);
 		int ended = COMBO.takeExpired(now);
 		if (ended >= 2) shatterCombo(ended, now);
 		if (now - lastSample >= 1_000) {
@@ -292,8 +302,8 @@ public final class PristineEffects {
 		play(SoundEvents.NOTE_BLOCK_PLING.value(), pitch, 0.8f);
 		switch (tier) {
 			case UNCOMMON -> schedule(now + 80, SoundEvents.NOTE_BLOCK_CHIME.value(), pitch * 1.5f, 0.7f);
-			case RARE -> fanfare(now, new float[] { 0.9f, 1.13f, 1.35f }, 70, false);
-			case LEGENDARY -> fanfare(now, new float[] { 0.85f, 1.07f, 1.27f, 1.7f, 2.0f }, 80, true);
+			case GREAT -> fanfare(now, new float[] { 0.9f, 1.13f, 1.35f }, 70, false);
+			case JACKPOT -> fanfare(now, new float[] { 0.85f, 1.07f, 1.27f, 1.7f, 2.0f }, 80, true);
 			default -> {
 			}
 		}
@@ -534,18 +544,38 @@ public final class PristineEffects {
 	}
 
 	private static void enqueueMilestone(String key, PristineMilestones.Milestone milestone) {
-		enqueue(new BannerSpec(key, milestone.title(), milestone.subtitle(), GOLD, true, MILESTONE_BANNER_MILLIS));
+		enqueue(new BannerSpec(key, milestone.title(), milestone.subtitle(), GOLD, true,
+				milestone.grand() ? GRAND_BANNER_MILLIS : MILESTONE_BANNER_MILLIS, milestone.grand()));
 	}
 
 	private static void startBanner(BannerSpec spec, long now) {
 		activeBanner = new ActiveBanner(spec, now);
-		if (spec.milestone()) {
+		if (spec.grand()) {
+			triggerFlash(1.0f, now);
+			triggerShake(8f, 1_400, now);
+			if (PristinePopupSettings.isOn(Effect.SOUNDS)) {
+				play(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.0f);
+				fanfare(now, new float[] { 0.85f, 1.07f, 1.27f, 1.7f, 2.0f }, 90, true);
+				schedule(now + 600, SoundEvents.PLAYER_LEVELUP, 1.2f, 0.9f);
+				schedule(now + 1_000, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.3f, 0.9f);
+			}
+			spawnParticles(graphicsCenterX(), graphicsCenterY(), graphicsCenterX(), graphicsCenterY(), 160, GOLD, true,
+					2.4f, now);
+		} else if (spec.milestone()) {
 			triggerFlash(1.0f, now);
 			triggerShake(4f, 600, now);
 			if (PristinePopupSettings.isOn(Effect.SOUNDS)) play(SoundEvents.PLAYER_LEVELUP, 1.0f, 0.8f);
 		} else if (PristinePopupSettings.isOn(Effect.SOUNDS)) {
 			play(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 0.8f);
 		}
+	}
+
+	private static float graphicsCenterX() {
+		return Minecraft.getInstance().getWindow().getGuiScaledWidth() / 2f;
+	}
+
+	private static float graphicsCenterY() {
+		return Minecraft.getInstance().getWindow().getGuiScaledHeight() * 0.3f;
 	}
 
 	static void drawBanner(GuiGraphicsExtractor graphics, Font font, long now) {
@@ -566,13 +596,14 @@ public final class PristineEffects {
 		int height = graphics.guiHeight();
 		int centerX = width / 2 + PristinePopupSettings.bannerOffsetX();
 		int y = GuiLayout.bannerTop(height) + PristinePopupSettings.bannerOffsetY();
-		float titleScale = spec.milestone() ? 4.0f : 3.0f;
+		float titleScale = spec.grand() ? 5.5f : spec.milestone() ? 4.0f : 3.0f;
 		float pop = PristineMotion.popScale(age);
 		int titleHeight = (int) Math.ceil(font.lineHeight * titleScale);
 		int bandBottom = y + titleHeight + 6 + (int) Math.ceil(font.lineHeight * 1.5f) + 8;
 
 		graphics.fill(0, y - 8, width, bandBottom, ARGB.color(alpha * 2 / 5, 0xFF000000));
 		PristineText.Style style = new PristineText.Style(true, spec.milestone(), 0f);
+		if (spec.grand()) graphics.fill(0, y - 8, width, bandBottom, ARGB.color(alpha / 5, PristineMotion.rainbow(now, 0f)));
 		PristineText.draw(graphics, font, spec.title(), centerX, y + titleHeight * (1f - pop) / 2f, titleScale * pop,
 				ARGB.color(alpha, spec.color()), alpha, style, now);
 		if (age > 200) {
@@ -581,10 +612,10 @@ public final class PristineEffects {
 		}
 
 		if (spec.milestone() && left > 700 && now >= activeBanner.nextFirework) {
-			activeBanner.nextFirework = now + 300 + RANDOM.nextInt(300);
+			activeBanner.nextFirework = now + (spec.grand() ? 140 + RANDOM.nextInt(160) : 300 + RANDOM.nextInt(300));
 			float fx = width * (0.15f + RANDOM.nextFloat() * 0.7f);
 			float fy = height * (0.1f + RANDOM.nextFloat() * 0.35f);
-			spawnParticles(fx, fy, fx, fy, 46, GOLD, true, 1.6f, now);
+			spawnParticles(fx, fy, fx, fy, spec.grand() ? 90 : 46, GOLD, true, spec.grand() ? 2.2f : 1.6f, now);
 			if (PristinePopupSettings.isOn(Effect.SOUNDS)) {
 				play(SoundEvents.FIREWORK_ROCKET_BLAST, 0.9f + RANDOM.nextFloat() * 0.2f, 0.6f);
 				schedule(now + 150, SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.0f, 0.5f);

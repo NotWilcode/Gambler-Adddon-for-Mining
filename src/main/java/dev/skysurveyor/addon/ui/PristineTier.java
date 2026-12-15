@@ -2,16 +2,16 @@ package dev.skysurveyor.addon.ui;
 
 import java.util.Locale;
 
-// How exciting a proc is. Thresholds are guesses; tune them to your real proc sizes.
+// How exciting a proc is. 100 pristines in one proc is GREAT, 150 is a JACKPOT.
 enum PristineTier {
 	COMMON(0.0f, 8, 0.0f),
 	UNCOMMON(0.25f, 16, 0.0f),
-	RARE(0.55f, 30, 0.0f),
-	LEGENDARY(1.0f, 64, 3.0f);
+	GREAT(0.55f, 30, 0.0f),
+	JACKPOT(1.0f, 64, 3.0f);
 
-	static final int UNCOMMON_AMOUNT = 100;
-	static final int RARE_AMOUNT = 500;
-	static final int LEGENDARY_AMOUNT = 2_000;
+	static final int UNCOMMON_AMOUNT = 50;
+	static final int GREAT_AMOUNT = 100;
+	static final int JACKPOT_AMOUNT = 150;
 
 	final float flash;
 	final int particles;
@@ -28,11 +28,11 @@ enum PristineTier {
 	}
 
 	boolean rainbow() {
-		return this == LEGENDARY;
+		return this == JACKPOT;
 	}
 
 	boolean fanfare() {
-		return this == RARE || this == LEGENDARY;
+		return this == GREAT || this == JACKPOT;
 	}
 
 	PristineTier next() {
@@ -41,8 +41,8 @@ enum PristineTier {
 	}
 
 	static PristineTier byAmount(int amount) {
-		if (amount >= LEGENDARY_AMOUNT) return LEGENDARY;
-		if (amount >= RARE_AMOUNT) return RARE;
+		if (amount >= JACKPOT_AMOUNT) return JACKPOT;
+		if (amount >= GREAT_AMOUNT) return GREAT;
 		if (amount >= UNCOMMON_AMOUNT) return UNCOMMON;
 		return COMMON;
 	}
