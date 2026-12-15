@@ -3,147 +3,99 @@ package dev.skysurveyor.addon.ui;
 import java.util.Locale;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
 
-public final class PristinePopupSettingsScreen extends Screen {
-	private static final int PANEL_WIDTH = 320;
-	private static final int PANEL_HEIGHT = 300;
-	private final Screen parent;
-	private String saveStatus = "";
+public final class PristinePopupSettingsScreen extends JuicyScreen {
+	private static final int PANEL_WIDTH = 340;
+	private static final int ROWS = 8;
 
 	public PristinePopupSettingsScreen(Screen parent) {
-		super(Component.literal("Pristine Popup Settings"));
-		this.parent = parent;
+		super(parent, "Pristine Popup Settings");
+	}
+
+	/** Runs a settings change and saves it, like every click in the old screen did. */
+	private void change(Runnable change) {
+		change.run();
+		saved(PristinePopupSettings.save());
 	}
 
 	@Override
-	protected void init() {
-		int center = width / 2;
-		int top = (height - PANEL_HEIGHT) / 2;
-		addRenderableWidget(button("-", center + 8, top + 42, () -> changeNumberScale(-0.5f)));
-		addRenderableWidget(button("+", center + 92, top + 42, () -> changeNumberScale(0.5f)));
-		addRenderableWidget(button("-", center + 8, top + 64, () -> changeNameScale(-0.25f)));
-		addRenderableWidget(button("+", center + 92, top + 64, () -> changeNameScale(0.25f)));
-		addRenderableWidget(button("-", center + 8, top + 86, () -> changeDuration(-250)));
-		addRenderableWidget(button("+", center + 92, top + 86, () -> changeDuration(250)));
-		addRenderableWidget(toggleButton(center, top + 108, () -> toggleGemstoneName()));
-		addRenderableWidget(Button.builder(Component.literal("Next"), widget -> cycleColor())
-				.bounds(center + 55, top + 130, 75, 18).build());
-		addRenderableWidget(toggleButton(center, top + 152, () -> toggleMatchGemstoneColor()));
-		addRenderableWidget(toggleButton(center, top + 174, () -> toggleGemstoneIcon()));
-		addRenderableWidget(toggleButton(center, top + 196, () -> toggleBackground()));
-		addRenderableWidget(Button.builder(Component.literal("More effects..."),
-				widget -> minecraft.gui.setScreen(new PristineEffectsScreen(this)))
-				.bounds(center - 125, top + 220, 120, 18).build());
-		addRenderableWidget(Button.builder(Component.literal("Move GUIs..."),
-				widget -> minecraft.gui.setScreen(new PristineGuiPositionsScreen(this)))
-				.bounds(center + 5, top + 220, 120, 18).build());
-		addRenderableWidget(Button.builder(Component.literal("Done"), widget -> onClose())
-				.bounds(center - 50, top + 276, 100, 18).build());
-	}
+	protected void drawContent(GuiGraphicsExtractor g, long now) {
+		int panelW = Math.min(PANEL_WIDTH, width - 16);
+		int rowH = 22;
+		int panelH = 120 + ROWS * (rowH + 2);
+		int left = (width - panelW) / 2;
+		int top = (height - panelH) / 2;
+		float centerX = width / 2f;
 
-	private Button button(String label, int x, int y, Runnable action) {
-		return Button.builder(Component.literal(label), widget -> action.run()).bounds(x, y, 26, 18).build();
-	}
+		beginPop(g, centerX, height / 2f, panelH);
+		try {
+			DopamineStyle.panel(g, left, top, panelW, panelH, now);
+			DopamineStyle.sparkles(g, left, top, panelW, panelH, now, 12, 3);
 
-	private Button toggleButton(int center, int y, Runnable action) {
-		return Button.builder(Component.literal("Toggle"), widget -> action.run()).bounds(center + 48, y, 82, 18).build();
-	}
+			int bob = (int) Math.round(Math.sin(now / 260.0) * 1.5);
+			DopamineStyle.text(g, font, "PRISTINE POPUPS", centerX, top + 10 + bob, 2f, DopamineStyle.GOLD, true, true,
+					now);
+			g.centeredText(font, "Tweak it! Every click saves.", width / 2, top + 31, DopamineStyle.PALE_GOLD);
 
-	private void changeNumberScale(float amount) {
-		PristinePopupSettings.adjustNumberScale(amount);
-		updateSaveStatus();
-	}
+			int x = left + 10;
+			int w = panelW - 20;
+			int y = top + 44;
+			int step = rowH + 2;
 
-	private void changeNameScale(float amount) {
-		PristinePopupSettings.adjustNameScale(amount);
-		updateSaveStatus();
-	}
+			stepperRow(g, "Number size", String.format(Locale.ROOT, "%.1fx", PristinePopupSettings.numberScale()), x, y,
+					w, rowH, () -> change(() -> PristinePopupSettings.adjustNumberScale(-0.5f)),
+					() -> change(() -> PristinePopupSettings.adjustNumberScale(0.5f)));
+			y += step;
+			stepperRow(g, "Name size", String.format(Locale.ROOT, "%.2fx", PristinePopupSettings.nameScale()), x, y, w,
+					rowH, () -> change(() -> PristinePopupSettings.adjustNameScale(-0.25f)),
+					() -> change(() -> PristinePopupSettings.adjustNameScale(0.25f)));
+			y += step;
+			stepperRow(g, "Duration",
+					String.format(Locale.ROOT, "%.2fs", PristinePopupSettings.durationMillis() / 1000.0), x, y, w, rowH,
+					() -> change(() -> PristinePopupSettings.adjustDuration(-250)),
+					() -> change(() -> PristinePopupSettings.adjustDuration(250)));
+			y += step;
+			toggleRow(g, "name", "Show name", x, y, w, rowH, PristinePopupSettings.showGemstoneName(),
+					() -> change(PristinePopupSettings::toggleGemstoneName));
+			y += step;
 
-	private void changeDuration(int amount) {
-		PristinePopupSettings.adjustDuration(amount);
-		updateSaveStatus();
-	}
+			// color picker row
+			DopamineStyle.rowPlate(g, x, y, w, rowH, false);
+			DopamineStyle.shadowText(g, font, "Color: " + PristinePopupSettings.colorName(), x + 6,
+					y + (rowH - font.lineHeight) / 2 + 1, 0xFFFFFFFF);
+			int nextW = 58;
+			int swatch = rowH - 6;
+			int nextX = x + w - nextW - 4;
+			int swatchX = nextX - swatch - 8;
+			DopamineStyle.fill(g, swatchX - 1, y + 2, swatch + 2, swatch + 2, DopamineStyle.INK);
+			DopamineStyle.fill(g, swatchX, y + 3, swatch, swatch, PristinePopupSettings.selectedColor());
+			DopamineStyle.shine(g, swatchX, y + 3, swatch, swatch, now, 0x50);
+			button(g, "NEXT", nextX, y + 2, nextW, rowH - 4, DopamineStyle.PURPLE,
+					() -> change(PristinePopupSettings::cycleColor));
+			y += step;
 
-	private void toggleGemstoneName() {
-		PristinePopupSettings.toggleGemstoneName();
-		updateSaveStatus();
-	}
+			toggleRow(g, "match", "Match gemstone color", x, y, w, rowH, PristinePopupSettings.matchGemstoneColor(),
+					() -> change(PristinePopupSettings::toggleMatchGemstoneColor));
+			y += step;
+			toggleRow(g, "icon", "Show gemstone icon", x, y, w, rowH, PristinePopupSettings.showGemstoneIcon(),
+					() -> change(PristinePopupSettings::toggleGemstoneIcon));
+			y += step;
+			toggleRow(g, "bg", "Show background", x, y, w, rowH, PristinePopupSettings.showBackground(),
+					() -> change(PristinePopupSettings::toggleBackground));
+			y += step + 4;
 
-	private void toggleBackground() {
-		PristinePopupSettings.toggleBackground();
-		updateSaveStatus();
-	}
-
-	private void toggleMatchGemstoneColor() {
-		PristinePopupSettings.toggleMatchGemstoneColor();
-		updateSaveStatus();
-	}
-
-	private void toggleGemstoneIcon() {
-		PristinePopupSettings.toggleGemstoneIcon();
-		updateSaveStatus();
-	}
-
-	private void cycleColor() {
-		PristinePopupSettings.cycleColor();
-		updateSaveStatus();
-	}
-
-	private void updateSaveStatus() {
-		saveStatus = PristinePopupSettings.save() ? "Saved" : "Save failed; see latest.log";
-	}
-
-	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-		int panelWidth = Math.min(PANEL_WIDTH, width - 16);
-		int left = (width - panelWidth) / 2;
-		int top = (height - PANEL_HEIGHT) / 2;
-		CasinoStyle.cabinet(graphics, left, top, panelWidth, PANEL_HEIGHT, 1f);
-		CasinoStyle.bulbRow(graphics, left + 14, top + 4, panelWidth - 28, CasinoStyle.millis(), 180, 1f);
-		CasinoStyle.fill(graphics, left + 14, top + 10, panelWidth - 28, 22, 0xFF781D22, 1f);
-		graphics.centeredText(font, "PRISTINE POPUPS", width / 2, top + 17, CasinoStyle.PALE_GOLD);
-		CasinoStyle.fill(graphics, left + 12, top + 47 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
-		graphics.text(font, "Number size: " + String.format(Locale.ROOT, "%.1fx", PristinePopupSettings.numberScale()),
-				left + 10, top + 47, 0xFFFFFFFF, true);
-		CasinoStyle.fill(graphics, left + 12, top + 69 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
-		graphics.text(font, "Name size: " + String.format(Locale.ROOT, "%.2fx", PristinePopupSettings.nameScale()),
-				left + 10, top + 69, 0xFFFFFFFF, true);
-		CasinoStyle.fill(graphics, left + 12, top + 91 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
-		graphics.text(font, "Duration: " + String.format(Locale.ROOT, "%.2fs",
-				PristinePopupSettings.durationMillis() / 1000.0), left + 10, top + 91, 0xFFFFFFFF, true);
-		CasinoStyle.fill(graphics, left + 12, top + 113 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
-		graphics.text(font, "Show name: " + onOff(PristinePopupSettings.showGemstoneName()), left + 10, top + 113, 0xFFFFFFFF, true);
-		CasinoStyle.fill(graphics, left + 12, top + 135 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
-		graphics.text(font, "Color: " + PristinePopupSettings.colorName(), left + 10, top + 135, 0xFFFFFFFF, true);
-		graphics.fill(width / 2 + 38, top + 133, width / 2 + 49, top + 144, PristinePopupSettings.selectedColor());
-		graphics.outline(width / 2 + 38, top + 133, 11, 11, 0xFFFFFFFF);
-		CasinoStyle.fill(graphics, left + 12, top + 157 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
-		graphics.text(font, "Match gemstone color: " + onOff(PristinePopupSettings.matchGemstoneColor()),
-				left + 10, top + 157, 0xFFFFFFFF, true);
-		CasinoStyle.fill(graphics, left + 12, top + 179 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
-		graphics.text(font, "Show gemstone icon: " + onOff(PristinePopupSettings.showGemstoneIcon()),
-				left + 10, top + 179, 0xFFFFFFFF, true);
-		CasinoStyle.fill(graphics, left + 12, top + 201 - 3, panelWidth - 24, 19, 0xFF10251D, 1f);
-		graphics.text(font, "Show background: " + onOff(PristinePopupSettings.showBackground()), left + 10, top + 201, 0xFFFFFFFF, true);
-		graphics.centeredText(font, saveStatus, width / 2, top + 242,
-				saveStatus.startsWith("Save failed") ? 0xFFFF7777 : 0xFF9FE0A7);
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
-	}
-
-	private static String onOff(boolean enabled) {
-		return enabled ? "On" : "Off";
-	}
-
-	@Override
-	public void onClose() {
-		minecraft.gui.setScreen(parent);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
+			int half = (w - 6) / 2;
+			button(g, "MORE EFFECTS", x, y, half, 22, DopamineStyle.BLUE,
+					() -> minecraft.gui.setScreen(new PristineEffectsScreen(this)));
+			button(g, "MOVE GUIS", x + half + 6, y, half, 22, DopamineStyle.ORANGE,
+					() -> minecraft.gui.setScreen(new PristineGuiPositionsScreen(this)));
+			y += 26;
+			button(g, "DONE", x, y, w, 22, DopamineStyle.GREEN, this::onClose);
+			y += 28;
+			drawStatus(g, centerX, y);
+		} finally {
+			endPop(g);
+		}
 	}
 }

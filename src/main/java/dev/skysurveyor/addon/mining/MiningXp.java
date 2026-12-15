@@ -168,4 +168,4 @@ public final class MiningXp {
 	private static Path file() {
 		return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
 	}
-}
+}

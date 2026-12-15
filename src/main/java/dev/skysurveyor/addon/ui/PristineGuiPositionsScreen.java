@@ -1,82 +1,209 @@
 package dev.skysurveyor.addon.ui;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.addon.ui.PristinePopupSettings.GuiPosition;
 
-public final class PristineGuiPositionsScreen extends Screen {
-	private static final int PANEL_WIDTH = 430;
-	private static final int PANEL_HEIGHT = 292;
-	private static final int ROW_START = 48;
-	private static final int ROW_HEIGHT = 29;
-	private final Screen parent;
-	private String saveStatus = "";
+/**
+ * Drag-and-drop layout editor. Every movable overlay is drawn at its real spot with a lifelike preview; grab one
+ * with the left mouse button and put it wherever you like. Right-click an overlay to put it back.
+ */
+public final class PristineGuiPositionsScreen extends JuicyScreen {
+	private static final String[] HINTS = { "Drag anything to move it", "Right-click one to reset it",
+			"Random reward popups can't be placed" };
+
+	/** Back to front. The big shaft cabinet goes first so small overlays stay grabbable on top of it. */
+	private final List<GuiPosition> order = new ArrayList<>(List.of(GuiPosition.SHAFT_ENTRY, GuiPosition.BANNER,
+			GuiPosition.MINING_XP, GuiPosition.TOASTS, GuiPosition.COMBO));
+	private GuiPosition dragging;
+	private int grabX;
+	private int grabY;
+	private int guideX = -1;
+	private int guideY = -1;
+	private boolean snap = true;
 
 	public PristineGuiPositionsScreen(Screen parent) {
-		super(Component.literal("Move GUIs"));
-		this.parent = parent;
+		super(parent, "Move GUIs");
 	}
 
 	@Override
 	protected void init() {
-		int center = width / 2;
-		int left = center - PANEL_WIDTH / 2;
-		int top = (height - PANEL_HEIGHT) / 2;
-		GuiPosition[] positions = GuiPosition.values();
-		for (int i = 0; i < positions.length; i++) {
-			GuiPosition position = positions[i];
-			int y = top + ROW_START + i * ROW_HEIGHT;
-			addRenderableWidget(offsetButton("-X", left + 218, y, position, -10, 0));
-			addRenderableWidget(offsetButton("+X", left + 260, y, position, 10, 0));
-			addRenderableWidget(offsetButton("-Y", left + 302, y, position, 0, -10));
-			addRenderableWidget(offsetButton("+Y", left + 344, y, position, 0, 10));
+		// pull anything that ended up off-screen (window or GUI-scale change) back into view
+		for (GuiPosition position : order) {
+			GuiLayout.Rect rect = GuiLayout.current(position, font, width, height);
+			int nx = GuiDragMath.clamp(rect.x(), 0, Math.max(0, width - rect.w()));
+			int ny = GuiDragMath.clamp(rect.y(), 0, Math.max(0, height - rect.h()));
+			if (nx != rect.x() || ny != rect.y()) {
+				PristinePopupSettings.setGuiOffset(position,
+						PristinePopupSettings.guiOffsetX(position) + nx - rect.x(),
+						PristinePopupSettings.guiOffsetY(position) + ny - rect.y());
+			}
 		}
-		addRenderableWidget(Button.builder(Component.literal("Done"), widget -> onClose())
-				.bounds(center - 50, top + 258, 100, 18).build());
 	}
 
-	private Button offsetButton(String label, int x, int y, GuiPosition position, int deltaX, int deltaY) {
-		return Button.builder(Component.literal(label), widget -> {
-			PristinePopupSettings.adjustGuiPosition(position, deltaX, deltaY);
-			saveStatus = PristinePopupSettings.save() ? "Saved" : "Save failed; see latest.log";
-		}).bounds(x, y, 38, 18).build();
+	private GuiPosition topmostAt(double x, double y) {
+		for (int i = order.size() - 1; i >= 0; i--) {
+			GuiPosition position = order.get(i);
+			if (GuiLayout.current(position, font, width, height).contains(x, y)) return position;
+		}
+		return null;
+	}
+
+	// ---- drawing ------------------------------------------------------------------------------------------------
+
+	@Override
+	protected void drawContent(GuiGraphicsExtractor g, long now) {
+		drawGrid(g, now);
+
+		GuiPosition hover = dragging != null ? dragging : topmostAt(mouseX, mouseY);
+		for (GuiPosition position : order) {
+			GuiLayout.Rect rect = GuiLayout.current(position, font, width, height);
+			OverlayPreviews.draw(position, g, font, rect, now);
+			drawFrame(g, position, rect, position == hover, position == dragging, now);
+		}
+
+		drawControls(g, now);
+		drawHints(g, now);
+		drawStatus(g, width / 2f, height - 14);
+	}
+
+	private void drawGrid(GuiGraphicsExtractor g, long now) {
+		for (int x = 0; x < width; x += 20) DopamineStyle.fill(g, x, 0, 1, height, 0x0EFFFFFF);
+		for (int y = 0; y < height; y += 20) DopamineStyle.fill(g, 0, y, width, 1, 0x0EFFFFFF);
+		DopamineStyle.fill(g, width / 2, 0, 1, height, 0x30FFC84A);
+		DopamineStyle.fill(g, 0, height / 2, width, 1, 0x30FFC84A);
+		if (dragging != null) {
+			int guide = DopamineStyle.rainbow(now, 0f);
+			if (guideX >= 0) DopamineStyle.fill(g, Math.min(guideX, width - 1), 0, 1, height, guide);
+			if (guideY >= 0) DopamineStyle.fill(g, 0, Math.min(guideY, height - 1), width, 1, guide);
+		}
+	}
+
+	private void drawFrame(GuiGraphicsExtractor g, GuiPosition position, GuiLayout.Rect rect, boolean hovered,
+			boolean grabbed, long now) {
+		int color = grabbed ? DopamineStyle.rainbow(now, position.ordinal() * 0.14f)
+				: hovered ? DopamineStyle.PALE_GOLD : DopamineStyle.alpha(DopamineStyle.GOLD, 150);
+		DopamineStyle.outline(g, rect.x() - 2, rect.y() - 2, rect.w() + 4, rect.h() + 4, color);
+		if (hovered) DopamineStyle.outline(g, rect.x() - 3, rect.y() - 3, rect.w() + 6, rect.h() + 6, color);
+
+		String label = position.label().toUpperCase(Locale.ROOT);
+		if (grabbed) {
+			label += String.format(Locale.ROOT, "   X %+d  Y %+d", PristinePopupSettings.guiOffsetX(position),
+					PristinePopupSettings.guiOffsetY(position));
+		}
+		int tabW = font.width(label) + 10;
+		int tabH = 12;
+		int tabX = Math.max(0, Math.min(rect.x(), width - tabW));
+		int tabY = rect.y() - tabH - 3 >= 0 ? rect.y() - tabH - 3 : rect.y() + rect.h() + 4;
+		DopamineStyle.fill(g, tabX - 1, tabY - 1, tabW + 2, tabH + 2, DopamineStyle.INK);
+		DopamineStyle.fill(g, tabX, tabY, tabW, tabH, grabbed ? DopamineStyle.mix(color, 0xFF000000, 0.45f)
+				: hovered ? DopamineStyle.BODY_LIGHT : DopamineStyle.BODY);
+		g.text(font, label, tabX + 5, tabY + 2, grabbed || hovered ? 0xFFFFFFFF : DopamineStyle.PALE_GOLD, true);
+	}
+
+	private void drawControls(GuiGraphicsExtractor g, long now) {
+		int w = 108;
+		int x = width - w - 8;
+		int y = 8;
+		button(g, "DONE", x, y, w, 18, DopamineStyle.GREEN, this::onClose);
+		y += 24;
+		button(g, "RESET ALL", x, y, w, 18, DopamineStyle.RED, () -> {
+			PristinePopupSettings.resetAllGuiPositions();
+			saved(PristinePopupSettings.save());
+		});
+		y += 24;
+		button(g, snap ? "SNAP: ON" : "SNAP: OFF", x, y, w, 18, snap ? DopamineStyle.BLUE : 0xFF6B6F74,
+				() -> snap = !snap);
+	}
+
+	private void drawHints(GuiGraphicsExtractor g, long now) {
+		int lineH = font.lineHeight + 2;
+		int plateW = 0;
+		for (String hint : HINTS) plateW = Math.max(plateW, font.width(hint));
+		plateW += 14;
+		int plateH = lineH * HINTS.length + 22;
+		int x = width - plateW - 8;
+		int y = height - plateH - 24;
+		DopamineStyle.panel(g, x, y, plateW, plateH, now);
+		DopamineStyle.text(g, font, "MOVE YOUR GUIS!", x + plateW / 2f, y + 6, 1f, DopamineStyle.GOLD, true, true, now);
+		for (int i = 0; i < HINTS.length; i++) {
+			g.text(font, HINTS[i], x + 7, y + 18 + i * lineH, 0xFFFFFFFF, true);
+		}
+	}
+
+	// ---- dragging -----------------------------------------------------------------------------------------------
+
+	@Override
+	protected boolean onPress(double x, double y, int button) {
+		GuiPosition position = topmostAt(x, y);
+		if (position == null) return false;
+		GuiLayout.Rect rect = GuiLayout.current(position, font, width, height);
+
+		if (button == 1) {
+			PristinePopupSettings.resetGuiPosition(position);
+			saved(PristinePopupSettings.save());
+			GuiLayout.Rect home = GuiLayout.current(position, font, width, height);
+			DopamineStyle.burstArea(home.x(), home.y(), home.x() + home.w(), home.y() + home.h(), 24,
+					DopamineStyle.GOLD, true);
+			DopamineStyle.pling(0.9f, 0.7f);
+			return true;
+		}
+		if (button != 0) return false;
+
+		dragging = position;
+		grabX = (int) Math.round(x) - rect.x();
+		grabY = (int) Math.round(y) - rect.y();
+		order.remove(position);
+		order.add(position); // bring to front
+		DopamineStyle.pling(1.5f, 0.6f);
+		DopamineStyle.burst((float) x, (float) y, 8, DopamineStyle.GOLD, false);
+		return true;
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-		int panelWidth = Math.min(PANEL_WIDTH, width - 16);
-		int left = (width - panelWidth) / 2;
-		int top = (height - PANEL_HEIGHT) / 2;
-		graphics.fill(left - 2, top - 2, left + panelWidth + 2, top + PANEL_HEIGHT + 2, 0xA0000000);
-		graphics.fill(left, top, left + panelWidth, top + PANEL_HEIGHT, 0xFF14251F);
-		graphics.outline(left, top, panelWidth, PANEL_HEIGHT, 0xFFFFC84A);
-		graphics.centeredText(font, title, width / 2, top + 14, 0xFFFFE7A0);
-		graphics.text(font, "Move in 10-pixel steps; positive X is right and positive Y is down.",
-				left + 10, top + 29, 0xFFFFFFFF, true);
-
-		GuiPosition[] positions = GuiPosition.values();
-		for (int i = 0; i < positions.length; i++) {
-			GuiPosition position = positions[i];
-			int y = top + ROW_START + i * ROW_HEIGHT + 5;
-			graphics.text(font, position.label(), left + 10, y, 0xFFFFFFFF, true);
-			graphics.text(font, "X " + PristinePopupSettings.guiOffsetX(position) + "  Y "
-					+ PristinePopupSettings.guiOffsetY(position), left + 142, y, 0xFFFFE7A0, true);
+	protected boolean onDrag(double x, double y) {
+		if (dragging == null) return false;
+		GuiLayout.Rect base = GuiLayout.base(dragging, font, width, height);
+		int nx = (int) Math.round(x) - grabX;
+		int ny = (int) Math.round(y) - grabY;
+		guideX = -1;
+		guideY = -1;
+		if (snap) {
+			int[] sx = GuiDragMath.snap(nx, base.w(), width, GuiDragMath.SNAP_DISTANCE);
+			int[] sy = GuiDragMath.snap(ny, base.h(), height, GuiDragMath.SNAP_DISTANCE);
+			nx = sx[0];
+			guideX = sx[1];
+			ny = sy[0];
+			guideY = sy[1];
 		}
-		graphics.centeredText(font, saveStatus, width / 2, top + 238,
-				saveStatus.startsWith("Save failed") ? 0xFFFF7777 : 0xFF9FE0A7);
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		nx = GuiDragMath.clamp(nx, 0, Math.max(0, width - base.w()));
+		ny = GuiDragMath.clamp(ny, 0, Math.max(0, height - base.h()));
+		PristinePopupSettings.setGuiOffset(dragging, nx - base.x(), ny - base.y());
+		return true;
+	}
+
+	@Override
+	protected boolean onRelease(double x, double y) {
+		if (dragging == null) return false;
+		GuiLayout.Rect rect = GuiLayout.current(dragging, font, width, height);
+		DopamineStyle.burstArea(rect.x(), rect.y(), rect.x() + rect.w(), rect.y() + rect.h(), 14, DopamineStyle.GOLD,
+				false);
+		DopamineStyle.pling(1.1f, 0.6f);
+		dragging = null;
+		guideX = -1;
+		guideY = -1;
+		saved(PristinePopupSettings.save());
+		return true;
 	}
 
 	@Override
 	public void onClose() {
-		minecraft.gui.setScreen(parent);
-	}
-
-	@Override
-	public boolean isPauseScreen() {
-		return false;
+		PristinePopupSettings.save();
+		super.onClose();
 	}
 }

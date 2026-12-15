@@ -130,4 +130,4 @@ final class PristineCombo {
 	static int color(int combo) {
 		return PristineMotion.lerpColor(GOLD, RED, Math.max(0, combo - 1) / 9f);
 	}
-}
+}

@@ -60,4 +60,4 @@ public final class MiningLevels {
 		}
 		return -1;
 	}
-}
+}

@@ -28,14 +28,19 @@ import dev.skysurveyor.addon.SurveyorBridge;
 
 public final class StandaloneShaftWheel {
 	private static final Pattern SHAFT_ID = Pattern.compile("^\\d+/\\d+/\\d+ \\S+ (?<id>(?<type>[A-Z]{4})_(?<variant>\\w))$");
-	private static final Pattern CORPSE = Pattern.compile("^ (?<type>\\w+): (?:NOT )?LOOTED$");
+	// Loose fallback: the id token anywhere in a line (tab list lines don't carry the date/server prefix).
+	private static final Pattern SHAFT_ID_LOOSE = Pattern
+			.compile("(?<![A-Za-z0-9_])(?<id>(?<type>[A-Z]{4})_(?<variant>[A-Za-z0-9]))(?![A-Za-z0-9_])");
+	private static final Pattern CORPSE = Pattern.compile("^(?<type>[A-Za-z]+): (?:NOT )?LOOTED$");
+	private static final Pattern SERVER = Pattern.compile("^Server: (?<server>\\S+)$");
 	private static final Pattern FORMATTING = Pattern.compile("§(?:#[0-9A-Fa-f]{6}|.)");
 	private static final String[] SHAFTS = { "JADE 1", "ONYX 2", "FAIR 1", "TUNGSTEN 2", "LAPIS 1", "UMBER 1" };
 	private static final String[] CORPSE_TYPES = { "LAPIS", "UMBER", "TUNGSTEN", "VANGUARD", "NONE" };
+	private static final String UNKNOWN_PREFIX = "UNKNOWN_";
 	private static final long SPIN_MILLIS = 1_000;
 	private static final long DISPLAY_MILLIS = 3_000;
-	private static final int PANEL_WIDTH = 236;
-	private static final int PANEL_HEIGHT = 174;
+	static final int PANEL_WIDTH = 236;
+	static final int PANEL_HEIGHT = 174;
 	private static final int GOLD = 0xFFFFC84A;
 	private static final int PANEL = 0xFF21120C;
 	private static final int REEL = 0xFF07120F;
@@ -67,23 +72,45 @@ public final class StandaloneShaftWheel {
 			Matcher matcher = SHAFT_ID.matcher(clean(line));
 			if (matcher.matches()) return matcher.group("id");
 		}
+		for (String line : lines) {
+			Matcher matcher = SHAFT_ID_LOOSE.matcher(clean(line));
+			if (matcher.find()) return matcher.group("id");
+		}
 		return null;
 	}
 
-	static List<String> corpses(List<String> lines) {
-		List<String> found = new ArrayList<>();
-		boolean inWidget = false;
+	/** True when the tab list's Info widget says we're in the Mineshaft. */
+	static boolean inMineshaft(List<String> lines) {
+		return lines.stream().map(StandaloneShaftWheel::clean).anyMatch(line -> line.equals("Area: Mineshaft"));
+	}
+
+	/** Id to use when the shaft type can't be read anywhere: one per mineshaft server, so each visit still rolls. */
+	static String fallbackId(List<String> lines) {
 		for (String line : lines) {
-			String clean = clean(line);
-			if (!inWidget) {
-				inWidget = clean.equals("Frozen Corpses:");
-				continue;
-			}
-			Matcher matcher = CORPSE.matcher(clean);
-			if (!matcher.matches()) break;
-			found.add(matcher.group("type"));
+			Matcher matcher = SERVER.matcher(clean(line));
+			if (matcher.matches()) return UNKNOWN_PREFIX + matcher.group("server");
 		}
+		return UNKNOWN_PREFIX + "1";
+	}
+
+	static List<String> corpses(List<String> lines) {
+		if (!hasCorpseWidget(lines)) return List.of();
+		// The client's tab list is an unordered collection, so the widget's lines are not guaranteed to follow the
+		// header. Collect every corpse line wherever it is, then put them in a stable order.
+		List<String> found = new ArrayList<>();
+		for (String line : lines) {
+			Matcher matcher = CORPSE.matcher(clean(line));
+			if (matcher.matches()) found.add(matcher.group("type"));
+		}
+		found.sort(Comparator.comparingInt(StandaloneShaftWheel::corpseRank));
 		return List.copyOf(found);
+	}
+
+	private static int corpseRank(String type) {
+		for (int i = 0; i < CORPSE_TYPES.length; i++) {
+			if (CORPSE_TYPES[i].equalsIgnoreCase(type)) return i;
+		}
+		return CORPSE_TYPES.length;
 	}
 
 	static boolean hasCorpseWidget(List<String> lines) {
@@ -95,7 +122,7 @@ public final class StandaloneShaftWheel {
 	}
 
 	private static String clean(String line) {
-		return FORMATTING.matcher(line).replaceAll("").stripTrailing();
+		return FORMATTING.matcher(line).replaceAll("").replace('\u00A0', ' ').strip();
 	}
 
 	private static void tick(Minecraft client) {
@@ -109,7 +136,12 @@ public final class StandaloneShaftWheel {
 		ticks++;
 		long now = System.currentTimeMillis();
 		if (ticks % 10 == 0) {
+			List<String> tabLines = tabListLines(client);
 			String observedId = shaftId(scoreboardLines(client.level.getScoreboard()));
+			if (observedId == null) observedId = shaftId(tabLines);
+			if (observedId == null && inMineshaft(tabLines) && hasCorpseWidget(tabLines)) {
+				observedId = fallbackId(tabLines);
+			}
 			if (observedId != null) {
 				lastSeenAt = now;
 				if (!observedId.equals(shaftId)) startShaft(observedId, now);
@@ -117,7 +149,6 @@ public final class StandaloneShaftWheel {
 				resetShaft();
 			}
 
-			List<String> tabLines = tabListLines(client);
 			if (hasCorpseWidget(tabLines)) {
 				corpseResults = corpses(tabLines);
 				corpsesKnown = true;
@@ -130,7 +161,7 @@ public final class StandaloneShaftWheel {
 		shaftId = id;
 		int separator = id.indexOf('_');
 		shaftType = separator < 0 ? id : id.substring(0, separator);
-		shaftVariant = separator < 0 ? "" : id.substring(separator + 1);
+		shaftVariant = separator < 0 || id.startsWith(UNKNOWN_PREFIX) ? "" : id.substring(separator + 1);
 		startedAt = now;
 		lastSeenAt = now;
 		nextSoundAt = now;

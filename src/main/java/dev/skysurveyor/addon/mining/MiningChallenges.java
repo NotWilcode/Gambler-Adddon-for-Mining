@@ -154,4 +154,4 @@ public final class MiningChallenges {
 		if (activeChallenge == null || !challengeAnnounced) return null;
 		return activeChallenge.title + " - " + activeChallenge.getProgressText();
 	}
-}
+}

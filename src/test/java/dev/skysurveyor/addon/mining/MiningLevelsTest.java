@@ -63,4 +63,4 @@ class MiningLevelsTest {
 		assertEquals(125, p.needed());
 		assertEquals(0.496, p.fraction(), 1e-9);
 	}
-}
+}

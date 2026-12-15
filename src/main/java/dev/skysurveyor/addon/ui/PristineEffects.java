@@ -33,7 +33,7 @@ public final class PristineEffects {
 	private static final Logger LOGGER = LoggerFactory.getLogger("surveyor-addon");
 	private static final String RECORDS_FILE = "surveyor-addon-records.properties";
 	private static final int GOLD = 0xFFFFC84A;
-	private static final long MIN_RATE_SESSION_MILLIS = 10 * 60_000L;
+	private static final long MIN_RATE_SESSION_MILLIS = 30 * 60_000L;
 	private static final long SAVE_INTERVAL_MILLIS = 5_000;
 	private static final int MAX_PARTICLES = 500;
 	private static final int MAX_CUES = 64;
@@ -63,6 +63,9 @@ public final class PristineEffects {
 	private static boolean dirty;
 	private static boolean coinSourceOk = true;
 	private static double reachedCoin = -1;
+	private static long rateStart = -1;
+	private static double rateBaseProfit;
+	private static double lastProfit;
 	private static boolean coinRateAnnounced;
 	private static boolean comboRecordShown;
 	private static long comboBumpAt = -10_000;
@@ -241,9 +244,18 @@ public final class PristineEffects {
 			}
 		}
 
-		long sessionMillis = now - sessionStart;
-		if (sessionMillis < MIN_RATE_SESSION_MILLIS || profit <= 0) return;
-		double perHour = profit / (sessionMillis / 3_600_000d);
+		// Measure the rate only over time we actually watched the coin counter. The clock restarts when Surveyor's
+		// session resets (profit drops), and a session that was already running when we first looked only counts
+		// what was earned since, so neither can inflate the rate.
+		if (rateStart < 0 || profit < lastProfit - 0.5) {
+			rateStart = now;
+			rateBaseProfit = profit;
+		}
+		lastProfit = profit;
+		long sessionMillis = now - rateStart;
+		double earned = profit - rateBaseProfit;
+		if (sessionMillis < MIN_RATE_SESSION_MILLIS || earned <= 0) return;
+		double perHour = earned / (sessionMillis / 3_600_000d);
 		double before = records.bestCoinsPerHour();
 		boolean beaten = records.offerCoinsPerHour(perHour);
 		if (records.bestCoinsPerHour() != before) dirty = true;
@@ -434,8 +446,8 @@ public final class PristineEffects {
 		float jy = jitter == 0f ? 0f : (RANDOM.nextFloat() - 0.5f) * 2f * jitter;
 
 		float textWidth = font.width(text) * scale;
-		float left = 12 + PristinePopupSettings.comboOffsetX();
-		float top = graphics.guiHeight() * 0.33f + PristinePopupSettings.comboOffsetY();
+		float left = GuiLayout.COMBO_LEFT + PristinePopupSettings.comboOffsetX();
+		float top = GuiLayout.comboTop(graphics.guiHeight()) + PristinePopupSettings.comboOffsetY();
 		PristineText.draw(graphics, font, text, left + textWidth / 2f + jx, top + jy, scale, color, 255,
 				new PristineText.Style(combo >= 5, false, 0f), now);
 
@@ -480,7 +492,7 @@ public final class PristineEffects {
 
 		int width = graphics.guiWidth();
 		int boxHeight = font.lineHeight + 8;
-		int baseY = graphics.guiHeight() * 3 / 10 + PristinePopupSettings.toastOffsetY();
+		int baseY = GuiLayout.toastBaseY(graphics.guiHeight()) + PristinePopupSettings.toastOffsetY();
 		boolean styled = PristinePopupSettings.isOn(Effect.RARITY);
 		for (int i = 0; i < TOASTS.size(); i++) {
 			Toast toast = TOASTS.get(i);
@@ -496,7 +508,7 @@ public final class PristineEffects {
 
 			float slide = PristineMotion.clamp01((now - toast.bornAt) / 220f);
 			slide = 1f - (1f - slide) * (1f - slide) * (1f - slide);
-			int x = width - boxWidth - 6 + PristinePopupSettings.toastOffsetX()
+			int x = width - boxWidth - GuiLayout.TOAST_MARGIN + PristinePopupSettings.toastOffsetX()
 					+ (int) ((1f - slide) * (boxWidth + 10));
 			int y = baseY + i * (boxHeight + 3);
 			int gemColor = PristineRewardPopups.gemstoneColor(toast.gemstone);
@@ -553,7 +565,7 @@ public final class PristineEffects {
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
 		int centerX = width / 2 + PristinePopupSettings.bannerOffsetX();
-		int y = height * 18 / 100 + PristinePopupSettings.bannerOffsetY();
+		int y = GuiLayout.bannerTop(height) + PristinePopupSettings.bannerOffsetY();
 		float titleScale = spec.milestone() ? 4.0f : 3.0f;
 		float pop = PristineMotion.popScale(age);
 		int titleHeight = (int) Math.ceil(font.lineHeight * titleScale);

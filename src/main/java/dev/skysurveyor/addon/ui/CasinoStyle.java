@@ -58,4 +58,4 @@ public final class CasinoStyle {
 			bulb(g, bx, y, BULBS[Math.floorMod(i - (int) (time / speed), BULBS.length)], alpha);
 		}
 	}
-}
+}

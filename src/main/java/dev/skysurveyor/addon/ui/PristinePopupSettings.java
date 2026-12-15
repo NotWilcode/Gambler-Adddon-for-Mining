@@ -190,28 +190,43 @@ public final class PristinePopupSettings {
 	}
 
 	static void adjustGuiPosition(GuiPosition position, int deltaX, int deltaY) {
+		setGuiOffset(position, guiOffsetX(position) + deltaX, guiOffsetY(position) + deltaY);
+	}
+
+	/** Sets an absolute offset (relative to the overlay's default spot). Used by the drag-and-drop editor. */
+	public static void setGuiOffset(GuiPosition position, int x, int y) {
+		int cx = clampPositionOffset(x);
+		int cy = clampPositionOffset(y);
 		switch (position) {
 			case MINING_XP -> {
-				miningXpOffsetX = clampPositionOffset(miningXpOffsetX + deltaX);
-				miningXpOffsetY = clampPositionOffset(miningXpOffsetY + deltaY);
+				miningXpOffsetX = cx;
+				miningXpOffsetY = cy;
 			}
 			case SHAFT_ENTRY -> {
-				shaftEntryOffsetX = clampPositionOffset(shaftEntryOffsetX + deltaX);
-				shaftEntryOffsetY = clampPositionOffset(shaftEntryOffsetY + deltaY);
+				shaftEntryOffsetX = cx;
+				shaftEntryOffsetY = cy;
 			}
 			case COMBO -> {
-				comboOffsetX = clampPositionOffset(comboOffsetX + deltaX);
-				comboOffsetY = clampPositionOffset(comboOffsetY + deltaY);
+				comboOffsetX = cx;
+				comboOffsetY = cy;
 			}
 			case TOASTS -> {
-				toastOffsetX = clampPositionOffset(toastOffsetX + deltaX);
-				toastOffsetY = clampPositionOffset(toastOffsetY + deltaY);
+				toastOffsetX = cx;
+				toastOffsetY = cy;
 			}
 			case BANNER -> {
-				bannerOffsetX = clampPositionOffset(bannerOffsetX + deltaX);
-				bannerOffsetY = clampPositionOffset(bannerOffsetY + deltaY);
+				bannerOffsetX = cx;
+				bannerOffsetY = cy;
 			}
 		}
+	}
+
+	public static void resetGuiPosition(GuiPosition position) {
+		setGuiOffset(position, 0, 0);
+	}
+
+	public static void resetAllGuiPositions() {
+		for (GuiPosition position : GuiPosition.values()) resetGuiPosition(position);
 	}
 
 	static int selectedColor() {

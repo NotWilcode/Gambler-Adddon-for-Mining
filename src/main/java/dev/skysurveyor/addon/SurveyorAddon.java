@@ -30,8 +30,6 @@ public final class SurveyorAddon implements ClientModInitializer {
 			InputConstants.Type.KEYSYM, InputConstants.KEY_O,
 			KeyMapping.Category.register(Identifier.fromNamespaceAndPath("surveyor_addon", "main")));
 
-	private static boolean miningFiestaStarted = false;
-
 	@Override
 	public void onInitializeClient() {
 		PristinePopupSettings.load();
@@ -44,11 +42,6 @@ public final class SurveyorAddon implements ClientModInitializer {
 			String text = message.getString();
 			if (overlay) {
 				MiningXp.onActionBar(text);
-				// Start fiesta meter on first mining XP
-				if (!miningFiestaStarted && MiningXp.totalXp() > 0) {
-					MiningXpBar.startFiestaMeter();
-					miningFiestaStarted = true;
-				}
 				return true;
 			}
 			return PristineRewardPopups.allowMessage(text);
@@ -82,4 +75,4 @@ public final class SurveyorAddon implements ClientModInitializer {
 			throw new IllegalStateException("The optional Surveyor integration failed to initialize", exception.getCause());
 		}
 	}
-}
+}

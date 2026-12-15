@@ -20,7 +20,7 @@ Every `PRISTINE! You found <gem> xN!` chat line becomes a popup plus:
 
 Press `O` in-game (or change the key under Controls) for popup settings. **More effects...** has a toggle for every effect above and test buttons. Settings are saved in `config/surveyor-addon.properties`.
 
-The settings screen's **Move GUIs...** option adjusts the fixed-position combo, toast feed, record/milestone banner, mining XP bar, and shaft-entry overlay in 10-pixel steps. Positive X moves right and positive Y moves down. Randomly placed Pristine reward popups are not affected. These positions are saved in `config/surveyor-addon.properties` as `comboOffsetX`/`comboOffsetY`, `toastOffsetX`/`toastOffsetY`, `bannerOffsetX`/`bannerOffsetY`, `miningXpOffsetX`/`miningXpOffsetY`, and `shaftEntryOffsetX`/`shaftEntryOffsetY`; all default to `0` and are limited to -4096 through 4096.
+The settings screen's **Move GUIs...** opens a drag-and-drop editor that shows every movable overlay at once (mining XP bar, shaft entry, combo, toast feed, record/milestone banner) with a live preview. Drag any of them with the left mouse button, right-click one to reset it, or use **RESET ALL**. **SNAP** locks to screen edges and center lines. Randomly placed Pristine reward popups can't be placed. Positions save automatically to `config/surveyor-addon.properties` as `<name>OffsetX`/`<name>OffsetY` (`comboOffset`, `toastOffset`, `bannerOffset`, `miningXpOffset`, `shaftEntryOffset`); all default to `0`.
 
 Session-coin milestones, coins-per-hour records, and gemstone item icons use Surveyor data and are unavailable when Gambler is running without Surveyor.
 

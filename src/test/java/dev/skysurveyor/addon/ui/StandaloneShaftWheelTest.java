@@ -27,6 +27,22 @@ class StandaloneShaftWheelTest {
 	}
 
 	@Test
+	void parsesCorpsesFromAnUnorderedTabListWithOddWhitespace() {
+		List<String> lines = List.of("Umber: NOT LOOTED", "Area: Mineshaft", "§9Lapis§r: §cNOT LOOTED",
+				"  Umber:\u00A0LOOTED".replace("\u00A0", " "), "Frozen Corpses:", "Server: mini91GW");
+
+		assertEquals(List.of("Lapis", "Umber", "Umber"), StandaloneShaftWheel.corpses(lines));
+		assertTrue(StandaloneShaftWheel.inMineshaft(lines));
+		assertEquals("UNKNOWN_mini91GW", StandaloneShaftWheel.fallbackId(lines));
+	}
+
+	@Test
+	void findsShaftIdInTabLinesWithoutScoreboardPrefix() {
+		assertEquals("TUNG_2", StandaloneShaftWheel.shaftId(List.of("Area: Mineshaft", "Shaft: TUNG_2")));
+		assertNull(StandaloneShaftWheel.shaftId(List.of("Server: mini91GW", "Gems: 102")));
+	}
+
+	@Test
 	void wheelIsVisibleOnlyDuringItsDisplayWindow() {
 		assertTrue(StandaloneShaftWheel.visible(0));
 		assertTrue(StandaloneShaftWheel.visible(2_999));

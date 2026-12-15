@@ -1,23 +1,30 @@
 package dev.skysurveyor.addon.mining;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
-import java.util.Random;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.util.ARGB;
-import dev.skysurveyor.addon.ui.CasinoStyle;
-import dev.skysurveyor.addon.ui.PristinePopupSettings;
+
+import dev.skysurveyor.addon.ui.DopamineStyle;
+import dev.skysurveyor.addon.ui.GuiLayout;
 import dev.skysurveyor.addon.ui.PristinePopupSettings.GuiPosition;
 
 public final class MiningXpBar {
-	private static final int BAR_WIDTH = 182;
-	private static final int BAR_HEIGHT = 6;
 	private static final long BANNER_MILLIS = 3_000;
-	private static final long FIESTA_METER_DURATION = 6 * 60 * 60 * 1000; // 6 hours
-	private static final int GOLD = 0xFFFFC84A;
-	private static final int PALE_GOLD = 0xFFFFE7A0;
-	private static long fixtureStartTime = 0;
+	private static final long GAIN_MILLIS = 1_000;
+	private static final long BUMP_MILLIS = 240;
+	private static final int MAX_GAINS = 6;
+	private static final List<Gain> GAINS = new ArrayList<>();
+
+	private static long lastSessionXp = -1;
+	private static long bumpAt = -10_000;
+	private static boolean pendingBurst;
+	private static int celebratedLevel = -1;
+
+	private record Gain(long amount, long at) {
+	}
 
 	private MiningXpBar() {
 	}
@@ -33,118 +40,129 @@ public final class MiningXpBar {
 		return 1f - sinceLevelUp / (float) BANNER_MILLIS;
 	}
 
-	public static void startFiestaMeter() {
-		fixtureStartTime = System.currentTimeMillis();
-	}
-
-	private static float getFiestaProgress() {
-		if (fixtureStartTime == 0) return 0;
-		long elapsed = System.currentTimeMillis() - fixtureStartTime;
-		return Math.min(1.0f, elapsed / (float) FIESTA_METER_DURATION);
-	}
-
-	private static void drawFiestaMeter(GuiGraphicsExtractor graphics, Font font) {
-		int x = 20;
-		int y = graphics.guiHeight() - 60;
-		int width = 180;
-
-		// Draw background
-		graphics.fill(x, y, x+width, y+25, ARGB.color(150, 0xFF1E1E1E));
-
-		// Draw progress bar
-		float progress = getFiestaProgress();
-		int fillWidth = (int)(width * progress);
-		int color = progress < 0.3f ? 0xFF63C84F : 
-		             progress < 0.7f ? 0xFFE8D258 : 0xFFFFC84A;
-
-		graphics.fill(x, y, x+fillWidth, y+25, ARGB.color(200, color));
-
-		// Draw text
-		long remaining = FIESTA_METER_DURATION - (System.currentTimeMillis() - fixtureStartTime);
-		String timeText = formatTimeRemaining(remaining);
-		graphics.text(font, "Mining Fiesta: " + timeText, x+5, y+4, 0xFFFFFFFF, true);
-
-		// Special fireworks effect when full
-		if (progress >= 1.0f) {
-			drawFiestaFireworks(graphics, System.currentTimeMillis());
-		}
-	}
-
-	private static String formatTimeRemaining(long millis) {
-		long hours = millis / (60 * 60 * 1000);
-		long minutes = (millis % (60 * 60 * 1000)) / (60 * 1000);
-		if (hours > 0) return hours + "h " + minutes + "m";
-		return minutes + "m";
-	}
-
-	private static void drawFiestaFireworks(GuiGraphicsExtractor graphics, long now) {
-		Random random = new Random();
-		int centerX = graphics.guiWidth()/2;
-		int centerY = graphics.guiHeight()/6;
-
-		for (int i = 0; i < 30; i++) {
-			int x = centerX + random.nextInt(400) - 200;
-			int y = centerY + random.nextInt(100) - 50;
-			int color = getRandomFireworkColor(random);
-			graphics.fill(x, y, x+3, y+3, ARGB.color(200, color));
-		}
-	}
-
-	private static int getRandomFireworkColor(Random random) {
-		int[] colors = {0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFF00, 0xFFFF00FF};
-		return colors[random.nextInt(colors.length)];
-	}
+	// ---- per-frame entry point ---------------------------------------------------------------------------------
 
 	public static void draw(GuiGraphicsExtractor graphics, Font font) {
-	    MiningLevels.Progress p = MiningXp.progress();
-	    long now = CasinoStyle.millis();
-	    float flash = flash(MiningXp.millisSinceLevelUp());
+		long now = DopamineStyle.now();
+		int sw = graphics.guiWidth();
+		int sh = graphics.guiHeight();
+		trackGains(now);
 
-	    int w = 200, h = 34;
-	    int x = (graphics.guiWidth() - w) / 2;
-	    int y = 18;
-	    // x += <your miningXpOffsetX>; y += <your miningXpOffsetY>;
+		MiningLevels.Progress p = MiningXp.progress();
+		GuiLayout.Rect r = GuiLayout.current(GuiPosition.MINING_XP, font, sw, sh);
+		drawAt(graphics, font, r.x(), r.y(), p, now, false);
 
-	    CasinoStyle.reelFrame(graphics, x, y, w, h, 1f);
-	    CasinoStyle.fill(graphics, x + 4, y + 4, w - 8, h - 8, CasinoStyle.FELT, 1f);
+		if (pendingBurst) {
+			pendingBurst = false;
+			float headX = r.x() + 42 + (r.w() - 50) * (float) p.fraction();
+			DopamineStyle.burst(headX, r.y() + 24, 10, DopamineStyle.GOLD, false);
+		}
+		drawGains(graphics, font, r, now);
+		drawLevelUp(graphics, font, r, now);
+	}
 
-	    // level badge: gold ring, red center
-	    int bx = x + 7, by = y + 8, bw = 24, bh = 18;
-	    CasinoStyle.fill(graphics, bx, by, bw, bh, CasinoStyle.GOLD, 1f);
-	    CasinoStyle.fill(graphics, bx + 2, by + 2, bw - 4, bh - 4, CasinoStyle.RED, 1f);
-	    String level = Integer.toString(p.level());
-	    graphics.text(font, level, bx + (bw - font.width(level)) / 2, by + 5, 0xFFFFFFFF, true);
+	private static void trackGains(long now) {
+		long session = MiningXp.sessionXp();
+		if (lastSessionXp < 0 || session < lastSessionXp) {
+			lastSessionXp = session;
+			return;
+		}
+		if (session > lastSessionXp) {
+			GAINS.add(new Gain(session - lastSessionXp, now));
+			while (GAINS.size() > MAX_GAINS) GAINS.remove(0);
+			lastSessionXp = session;
+			bumpAt = now;
+			pendingBurst = true;
+		}
+	}
 
-	    // label above the trough
-	    int tx = x + 36, tw = w - 44;
-	    graphics.text(font, label(p), tx, y + 7, 0xFFFFE7A0, true);
+	// ---- the bar ------------------------------------------------------------------------------------------------
 
-	    // trough + fill
-	    int ty = y + 19, th = 8;
-	    CasinoStyle.fill(graphics, tx - 1, ty - 1, tw + 2, th + 2, CasinoStyle.GOLD, 1f);
-	    CasinoStyle.fill(graphics, tx, ty, tw, th, CasinoStyle.REEL, 1f);
-	    int filled = (int) Math.round(tw * p.fraction());
-	    CasinoStyle.fill(graphics, tx, ty, filled, th, flash > 0 ? CasinoStyle.PALE_GOLD : CasinoStyle.GOLD, 1f);
-	    CasinoStyle.fill(graphics, tx, ty, filled, 1, CasinoStyle.PALE_GOLD, 1f);
-	    for (int i = 1; i < 10; i++) CasinoStyle.fill(graphics, tx + tw * i / 10, ty + th - 2, 1, 2, 0x80000000, 1f);
+	/** Draws the bar with its top-left at (x, y). {@code preview} is the editor's static sample. */
+	public static void drawAt(GuiGraphicsExtractor g, Font font, int x, int y, MiningLevels.Progress p, long now,
+			boolean preview) {
+		int w = GuiLayout.MINING_XP_W;
+		int h = GuiLayout.MINING_XP_H;
+		float bump = preview ? 0f : Math.max(0f, 1f - (now - bumpAt) / (float) BUMP_MILLIS);
+		float scale = 1f + 0.07f * bump;
+		float cx = x + w / 2f;
+		float cy = y + h / 2f;
+		int bob = (int) Math.round(Math.sin(now / 320.0));
+		boolean leveling = !preview && flash(MiningXp.millisSinceLevelUp()) > 0f;
 
-	    // marquee bulbs along the top; they race on a level-up
-	    CasinoStyle.bulbRow(graphics, x + 8, y + 1, w - 16, now, flash > 0 ? 50 : 180, 1f);
+		g.pose().pushMatrix();
+		try {
+			g.pose().translate(cx, cy + bob);
+			g.pose().scale(scale, scale);
+			g.pose().translate(-cx, -cy);
 
-	    // Draw fiesta meter at bottom of screen
-	    drawFiestaMeter(graphics, font);
+			DopamineStyle.panel(g, x, y, w, h, now);
+			if (leveling) DopamineStyle.outline(g, x - 3, y - 3, w + 6, h + 6, DopamineStyle.rainbow(now, 0f));
 
-	    if (flash > 0) {
-	        String banner = "MINING LEVEL " + MiningXp.levelUpLevel() + "!";
-	        graphics.pose().pushMatrix();
-	        try {
-	            graphics.pose().translate(graphics.guiWidth() / 2.0f, y + h + 10);
-	            graphics.pose().scale(2.0f, 2.0f);
-	            graphics.text(font, banner, -font.width(banner) / 2, 0,
-	                    ARGB.color((int) (255 * flash), CasinoStyle.GOLD), true);
-	        } finally {
-	            graphics.pose().popMatrix();
-	        }
-	    }
+			// level badge
+			int bs = 28;
+			int bx = x + 6;
+			int by = y + 9;
+			DopamineStyle.fill(g, bx - 2, by - 2, bs + 4, bs + 4, DopamineStyle.INK);
+			DopamineStyle.fill(g, bx, by, bs, bs, DopamineStyle.rainbow(now, 0f));
+			DopamineStyle.fill(g, bx + 3, by + 3, bs - 6, bs - 6, p.maxed() ? DopamineStyle.GOLD : 0xFF173D2E);
+			DopamineStyle.fill(g, bx + 3, by + 3, bs - 6, 1, 0x70FFFFFF);
+			String level = Integer.toString(p.level());
+			float levelScale = level.length() >= 3 ? 1.0f : 1.5f;
+			DopamineStyle.text(g, font, level, bx + bs / 2f, by + (bs - font.lineHeight * levelScale) / 2f + 0.5f,
+					levelScale, 0xFFFFFFFF, true, false, now);
+
+			int tx = x + 42;
+			int tw = w - 50;
+			DopamineStyle.shadowText(g, font, "MINING", tx, y + 7, DopamineStyle.PALE_GOLD);
+			if (p.maxed()) {
+				DopamineStyle.text(g, font, "MAX LEVEL!", tx + tw - font.width("MAX LEVEL!") / 2f, y + 7, 1f,
+						DopamineStyle.GOLD, true, true, now);
+			} else {
+				String percent = (int) Math.floor(p.fraction() * 100) + "%";
+				DopamineStyle.shadowText(g, font, percent, tx + tw - font.width(percent), y + 7, DopamineStyle.GOLD);
+			}
+
+			DopamineStyle.rainbowBar(g, tx, y + 19, tw, 10, (float) p.fraction(), now);
+
+			String xp = p.maxed() ? "MAX" : String.format(Locale.ROOT, "%,d / %,d XP", p.intoLevel(), p.needed());
+			g.text(font, xp, tx + (tw - font.width(xp)) / 2, y + 32, 0xFFCFE9DC, true);
+
+			DopamineStyle.sparkles(g, x, y, w, h, now, 5, 11);
+		} finally {
+			g.pose().popMatrix();
+		}
+	}
+
+	private static void drawGains(GuiGraphicsExtractor g, Font font, GuiLayout.Rect r, long now) {
+		GAINS.removeIf(gain -> now - gain.at() >= GAIN_MILLIS);
+		for (Gain gain : GAINS) {
+			float t = (now - gain.at()) / (float) GAIN_MILLIS;
+			float rise = t * 24f;
+			int alpha = (int) (255 * (1f - t * t));
+			float scale = 1f + 0.5f * Math.max(0f, 1f - t * 4f);
+			float jitter = ((gain.at() / 7) % 41) - 20;
+			DopamineStyle.textFaded(g, font, "+" + String.format(Locale.ROOT, "%,d", gain.amount()) + " XP",
+					r.x() + r.w() / 2f + jitter, r.y() + 2 - rise * 0.9f, scale, DopamineStyle.GOLD, alpha, true, false, now);
+		}
+	}
+
+	private static void drawLevelUp(GuiGraphicsExtractor g, Font font, GuiLayout.Rect r, long now) {
+		long since = MiningXp.millisSinceLevelUp();
+		if (flash(since) <= 0f) return;
+
+		int level = MiningXp.levelUpLevel();
+		if (level != celebratedLevel) {
+			celebratedLevel = level;
+			DopamineStyle.bigCelebration(r.x(), r.y(), r.x() + r.w(), r.y() + r.h());
+		}
+
+		long left = BANNER_MILLIS - since;
+		int alpha = left < 500 ? (int) (255 * left / 500) : 255;
+		float pop = Math.max(0.01f, DopamineStyle.pop(since));
+		float scale = 2.5f * pop;
+		String banner = "MINING LEVEL " + level + "!";
+		DopamineStyle.textFaded(g, font, banner, r.x() + r.w() / 2f, r.y() + r.h() + 10 + font.lineHeight * 2.5f * (1f - pop) / 2f,
+				scale, DopamineStyle.GOLD, alpha, true, true, now);
 	}
 }
