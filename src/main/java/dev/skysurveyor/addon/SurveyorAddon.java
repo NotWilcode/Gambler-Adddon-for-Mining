@@ -8,9 +8,9 @@ import dev.skysurveyor.addon.mining.MiningChallenges;
 import dev.skysurveyor.addon.mining.MiningXp;
 import dev.skysurveyor.addon.mining.MiningXpBar;
 import dev.skysurveyor.addon.ui.PristineEffects;
-import dev.skysurveyor.addon.ui.PristineRewardPopups;
 import dev.skysurveyor.addon.ui.PristinePopupSettings;
 import dev.skysurveyor.addon.ui.PristinePopupSettingsScreen;
+import dev.skysurveyor.addon.ui.PristineRewardPopups;
 import dev.skysurveyor.addon.ui.StandaloneShaftWheel;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -19,10 +19,9 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
 public final class SurveyorAddon implements ClientModInitializer {
@@ -76,6 +75,8 @@ public final class SurveyorAddon implements ClientModInitializer {
 		try {
 			Class<?> integration = Class.forName("dev.skysurveyor.addon.SurveyorIntegration");
 			integration.getMethod("initialize").invoke(null);
+		} catch (LinkageError error) {
+			System.err.println("[Gambler] Incompatible Surveyor version, running standalone: " + error);
 		} catch (ClassNotFoundException | NoSuchMethodException | IllegalAccessException exception) {
 			throw new IllegalStateException("Could not initialize the optional Surveyor integration", exception);
 		} catch (InvocationTargetException exception) {
