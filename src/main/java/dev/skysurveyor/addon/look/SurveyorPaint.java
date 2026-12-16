@@ -1,7 +1,5 @@
 package dev.skysurveyor.addon.look;
 
-import dev.skysurveyor.looks.Buf;
-import dev.skysurveyor.looks.El;
 
 // Green-and-gold accents for Surveyor GUI surfaces.
 public final class SurveyorPaint {

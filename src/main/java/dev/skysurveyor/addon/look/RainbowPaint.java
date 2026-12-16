@@ -1,7 +1,5 @@
 package dev.skysurveyor.addon.look;
 
-import dev.skysurveyor.looks.Buf;
-import dev.skysurveyor.looks.El;
 
 // "Dopamine Rush": thick black outlines, a scrolling rainbow ring, chasing marquee lights, sweeping shine, bobbing
 // star/gem/coin/bolt charms and twinkling sparkles for every decorated Surveyor surface.

@@ -7,7 +7,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
 
-import dev.skysurveyor.api.look.LookEntryContext;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.hud.EntryShaft;
@@ -26,7 +25,7 @@ final class RainbowShaftOverlay {
 	private RainbowShaftOverlay() {
 	}
 
-	static void draw(LookEntryContext context) {
+	static void draw(EntryContext context) {
 		GuiGraphicsExtractor g = context.graphics();
 		Font font = context.font();
 		EntryShaft facts = context.shaft();

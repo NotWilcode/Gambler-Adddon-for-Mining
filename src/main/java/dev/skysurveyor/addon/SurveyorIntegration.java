@@ -8,9 +8,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.addon.ui.EntryContext;
 import dev.skysurveyor.addon.ui.ShaftEntryOverlay;
-import dev.skysurveyor.api.look.LookAddonRegistry;
-import dev.skysurveyor.api.look.LookEntryContext;
 import dev.skysurveyor.data.FossilSpots;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
@@ -25,8 +24,6 @@ public final class SurveyorIntegration {
 	}
 
 	public static void initialize() {
-		LookAddonRegistry.register(new SurveyorLook());
-		LookAddonRegistry.register(new RainbowLook());
 		SurveyorBridge.install(
 				() -> Surveyor.HUD.data().number(HudValue.COINS, Range.SESSION, false),
 				gemstone -> ItemNames.current().icon(gemstone).strip());
@@ -46,7 +43,12 @@ public final class SurveyorIntegration {
 		String verdict = EntryTitleOverlay.verdict(shaft, settings);
 		EntryShaft facts = EntryShaft.atEntry(shaft, FossilSpots.defaults()::has,
 				Surveyor.SHAFT_EVENTS.current(), EntryTitleOverlay.fiesta(), verdict);
-		ShaftEntryOverlay.draw(new LookEntryContext(graphics, font, facts, ShaftNames.defaults(),
-				shaft.corpsesKnown(), elapsed, settings.isVerdict(), 1f));
+		ShaftEntryOverlay.draw(new EntryContext(graphics, font, facts, ShaftNames.defaults(),
+				corpsesKnown(shaft), elapsed, settings.isVerdict(), 1f));
+	}
+
+	// Surveyor 0.30 only sets a shaft's corpses once the tab list's corpse widget has been read
+	private static boolean corpsesKnown(dev.skysurveyor.detection.Shaft shaft) {
+		return !shaft.corpses().isEmpty();
 	}
 }

@@ -1,0 +1,14 @@
+{
+	"required": false,
+	"minVersion": "0.8",
+	"package": "dev.skysurveyor.addon.mixin.surveyor",
+	"compatibilityLevel": "JAVA_25",
+	"plugin": "dev.skysurveyor.addon.mixin.surveyor.SurveyorMixinPlugin",
+	"client": [
+		"EntryTitleOverlayMixin",
+		"LiveLooksMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

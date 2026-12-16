@@ -27,13 +27,25 @@ Session-coin milestones, coins-per-hour records, and gemstone item icons use Sur
 
 Tier thresholds live in `PristineTier`.
 
-## Build
-
 ## Surveyor looks
 
-The add-on registers two looks you can pick in Surveyor's settings: **Gambler** (the original casino style) and **Dopamine Rush** (rainbow ring, chasing lights, sparkles, bouncing charms and a candy slot machine that matches the rest of the add-on's screens). The shaft-entry slot machine follows whichever look is selected; use **Shaft wheel look** in the popup settings to force `GAMBLER` or `DOPAMINE`. The standalone wheel (used without Surveyor) uses the rainbow style unless set to `GAMBLER`.
+Surveyor 0.30 has no add-on API for looks, so Gambler overrides Surveyor's look code directly with two small mixins (`LiveLooksMixin`, `EntryTitleOverlayMixin`). They only load when Surveyor is installed.
 
-Build with `gradlew build`. The Surveyor API JAR at `../Surveyor/build/libs/skysurveyor-${surveyor_version}.jar` is needed to compile the optional extension integration; it is not required to run Gambler.
+Press `O`, then use **Surveyor GUI look** to pick one:
+
+- **SURVEYOR** (default): Gambler touches nothing; Surveyor's own look runs.
+- **GAMBLER**: green felt, gold trim, poker chips and cards, plus token piles on the money box.
+- **DOPAMINE**: rainbow ring, chasing lights, sparkles, bouncing charms.
+
+While Gambler or Dopamine is selected it paints Surveyor's HUD boxes and the scoreboard sidebar, and the shaft wheel replaces Surveyor's on-screen entry title. Surveyor's Looks settings still apply: Colour, Opacity, HUD boxes and Scoreboard. The look setting is `surveyorLook` in `config/surveyor-addon.properties`.
+
+**Shaft wheel look** follows the selected look (Gambler look = casino wheel, otherwise the rainbow wheel); force `GAMBLER` or `DOPAMINE` to override that. The standalone wheel (used without Surveyor) uses the rainbow style unless set to `GAMBLER`.
+
+If a Surveyor update moves one of the hooked methods, the injectors are not required: the override quietly stops applying and Surveyor keeps its own look. If Gambler's painting ever throws, it logs one warning and hands control back to Surveyor until the game restarts.
+
+## Build
+
+Build with `gradlew build`. The Surveyor jar at `../Surveyor/build/libs/skysurveyor-${surveyor_version}.jar` (`0.30.0-beta.3`) is needed to compile the optional integration; it is not required to run Gambler.
 
 ## License
 

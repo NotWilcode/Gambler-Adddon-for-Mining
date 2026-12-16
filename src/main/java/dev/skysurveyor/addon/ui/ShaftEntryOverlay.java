@@ -11,7 +11,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.ARGB;
 
-import dev.skysurveyor.api.look.LookEntryContext;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Corpse;
@@ -83,7 +82,7 @@ public final class ShaftEntryOverlay {
 		return event == null ? "No server event" : event;
 	}
 
-	public static void draw(LookEntryContext context) {
+	public static void draw(EntryContext context) {
 		if (!PristinePopupSettings.isGuiShown(PristinePopupSettings.GuiPosition.SHAFT_ENTRY)) return;
 		if (WheelStyle.dopamine()) {
 			RainbowShaftOverlay.draw(context);

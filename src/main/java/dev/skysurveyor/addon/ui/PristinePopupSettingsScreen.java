@@ -5,6 +5,8 @@ import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 
+import dev.skysurveyor.addon.SurveyorBridge;
+
 public final class PristinePopupSettingsScreen extends JuicyScreen {
 	private static final int PANEL_WIDTH = 340;
 	private static final int ROWS = 9;
@@ -23,7 +25,8 @@ public final class PristinePopupSettingsScreen extends JuicyScreen {
 	protected void drawContent(GuiGraphicsExtractor g, long now) {
 		int panelW = Math.min(PANEL_WIDTH, width - 16);
 		int rowH = 22;
-		int panelH = 120 + ROWS * (rowH + 2);
+		int rows = ROWS + (SurveyorBridge.installed() ? 1 : 0);
+		int panelH = 120 + rows * (rowH + 2);
 		int left = (width - panelW) / 2;
 		int top = (height - panelH) / 2;
 		float centerX = width / 2f;
@@ -90,7 +93,18 @@ public final class PristinePopupSettingsScreen extends JuicyScreen {
 					0xFFFFFFFF);
 			button(g, PristinePopupSettings.wheelChoice().label(), x + w - 98, y + 2, 94, rowH - 4,
 					DopamineStyle.PINK, () -> change(PristinePopupSettings::cycleWheelChoice));
-			y += step + 4;
+			y += step;
+
+			// Surveyor's own HUD boxes and sidebar painted in a Gambler look. Only when Surveyor is installed.
+			if (SurveyorBridge.installed()) {
+				DopamineStyle.rowPlate(g, x, y, w, rowH, false);
+				DopamineStyle.shadowText(g, font, "Surveyor GUI look", x + 6, y + (rowH - font.lineHeight) / 2 + 1,
+						0xFFFFFFFF);
+				button(g, PristinePopupSettings.lookChoice().label(), x + w - 98, y + 2, 94, rowH - 4,
+						DopamineStyle.GREEN, () -> change(PristinePopupSettings::cycleLookChoice));
+				y += step;
+			}
+			y += 4;
 
 			int half = (w - 6) / 2;
 			button(g, "MORE EFFECTS", x, y, half, 22, DopamineStyle.BLUE,

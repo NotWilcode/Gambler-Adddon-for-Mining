@@ -6,8 +6,8 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.hud.HudFormat;
 import dev.skysurveyor.hud.HudValue;
 import dev.skysurveyor.hud.HudValue.Range;
-import dev.skysurveyor.looks.Buf;
-import dev.skysurveyor.looks.El;
+import dev.skysurveyor.addon.look.Buf;
+import dev.skysurveyor.addon.look.El;
 
 // green felt, gold trim and poker-chip accents for every decorated GUI surface
 public final class GamblerPaint {

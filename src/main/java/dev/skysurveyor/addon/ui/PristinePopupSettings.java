@@ -90,6 +90,7 @@ public final class PristinePopupSettings {
 	private static boolean showGemstoneIcon;
 	private static int colorIndex;
 	private static WheelChoice wheelChoice = WheelChoice.AUTO;
+	private static LookChoice lookChoice = LookChoice.OFF;
 	private static int comboOffsetX;
 	private static int comboOffsetY;
 	private static int toastOffsetX;
@@ -317,6 +318,39 @@ public final class PristinePopupSettings {
 		}
 	}
 
+	/** Which look Gambler paints over Surveyor's HUD boxes and sidebar. OFF leaves Surveyor's own look alone. */
+	public enum LookChoice {
+		OFF("SURVEYOR"), GAMBLER("GAMBLER"), DOPAMINE("DOPAMINE");
+
+		private final String label;
+
+		LookChoice(String label) {
+			this.label = label;
+		}
+
+		public String label() {
+			return label;
+		}
+	}
+
+	public static LookChoice lookChoice() {
+		return lookChoice;
+	}
+
+	static void cycleLookChoice() {
+		LookChoice[] all = LookChoice.values();
+		lookChoice = all[(lookChoice.ordinal() + 1) % all.length];
+	}
+
+	static LookChoice readLookChoice(String value) {
+		if (value == null) return LookChoice.OFF;
+		try {
+			return LookChoice.valueOf(value.trim().toUpperCase(java.util.Locale.ROOT));
+		} catch (IllegalArgumentException exception) {
+			return LookChoice.OFF;
+		}
+	}
+
 	static void toggleBackground() {
 		showBackground = !showBackground;
 	}
@@ -365,6 +399,7 @@ public final class PristinePopupSettings {
 		showGemstoneName = readBoolean(properties.getProperty("showGemstoneName"), "showGemstoneName", file, true);
 		showBackground = readBoolean(properties.getProperty("showBackground"), "showBackground", file, true);
 		wheelChoice = readWheelChoice(properties.getProperty("wheelStyle"));
+		lookChoice = readLookChoice(properties.getProperty("surveyorLook"));
 		matchGemstoneColor = readBoolean(properties.getProperty("matchGemstoneColor"), "matchGemstoneColor", file, false);
 		showGemstoneIcon = readBoolean(properties.getProperty("showGemstoneIcon"), "showGemstoneIcon", file, false);
 		colorIndex = readColorIndex(properties.getProperty("colorIndex"), file);
@@ -399,6 +434,7 @@ public final class PristinePopupSettings {
 		properties.setProperty("showGemstoneName", Boolean.toString(showGemstoneName));
 		properties.setProperty("showBackground", Boolean.toString(showBackground));
 		properties.setProperty("wheelStyle", wheelChoice.name());
+		properties.setProperty("surveyorLook", lookChoice.name());
 		properties.setProperty("matchGemstoneColor", Boolean.toString(matchGemstoneColor));
 		properties.setProperty("showGemstoneIcon", Boolean.toString(showGemstoneIcon));
 		properties.setProperty("colorIndex", Integer.toString(colorIndex));

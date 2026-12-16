@@ -2,8 +2,8 @@ package dev.skysurveyor.gambler.looks;
 
 import org.junit.jupiter.api.Test;
 
-import dev.skysurveyor.looks.Buf;
-import dev.skysurveyor.looks.El;
+import dev.skysurveyor.addon.look.Buf;
+import dev.skysurveyor.addon.look.El;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;

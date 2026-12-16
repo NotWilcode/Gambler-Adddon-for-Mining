@@ -1,23 +1,16 @@
 package dev.skysurveyor.addon.ui;
 
+import dev.skysurveyor.addon.ui.PristinePopupSettings.LookChoice;
 import dev.skysurveyor.addon.ui.PristinePopupSettings.WheelChoice;
 
 /** Decides whether the shaft-entry slot machine is drawn in the Dopamine Rush or the Gambler style. */
 public final class WheelStyle {
-	// The look that most recently painted or drew an entry title is the one Surveyor has selected.
-	private static volatile boolean activeLookIsDopamine = true;
-
 	private WheelStyle() {
 	}
 
-	/** Called by each look whenever Surveyor asks it to paint, so AUTO can follow the selected look. */
-	public static void noteLook(boolean dopamine) {
-		activeLookIsDopamine = dopamine;
-	}
-
-	/** Slot machine drawn through Surveyor's look system. */
+	/** Slot machine drawn over Surveyor's HUD. AUTO follows the look Gambler paints over Surveyor. */
 	static boolean dopamine() {
-		return dopamine(PristinePopupSettings.wheelChoice(), activeLookIsDopamine);
+		return dopamine(PristinePopupSettings.wheelChoice(), lookIsDopamine(PristinePopupSettings.lookChoice()));
 	}
 
 	/** The standalone wheel has no look to follow, so AUTO uses the mod's own rainbow style. */
@@ -31,5 +24,10 @@ public final class WheelStyle {
 			case DOPAMINE -> true;
 			case AUTO -> activeLookDopamine;
 		};
+	}
+
+	/** Only the Gambler look is the casino style. Surveyor's own look keeps the rainbow wheel, as it always did. */
+	static boolean lookIsDopamine(LookChoice look) {
+		return look != LookChoice.GAMBLER;
 	}
 }
