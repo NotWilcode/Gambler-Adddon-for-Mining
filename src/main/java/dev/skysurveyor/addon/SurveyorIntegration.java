@@ -26,6 +26,7 @@ public final class SurveyorIntegration {
 
 	public static void initialize() {
 		LookAddonRegistry.register(new SurveyorLook());
+		LookAddonRegistry.register(new RainbowLook());
 		SurveyorBridge.install(
 				() -> Surveyor.HUD.data().number(HudValue.COINS, Range.SESSION, false),
 				gemstone -> ItemNames.current().icon(gemstone).strip());

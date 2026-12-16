@@ -7,7 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 
 public final class PristinePopupSettingsScreen extends JuicyScreen {
 	private static final int PANEL_WIDTH = 340;
-	private static final int ROWS = 8;
+	private static final int ROWS = 9;
 
 	public PristinePopupSettingsScreen(Screen parent) {
 		super(parent, "Pristine Popup Settings");
@@ -83,6 +83,13 @@ public final class PristinePopupSettingsScreen extends JuicyScreen {
 			y += step;
 			toggleRow(g, "bg", "Show background", x, y, w, rowH, PristinePopupSettings.showBackground(),
 					() -> change(PristinePopupSettings::toggleBackground));
+			y += step;
+
+			DopamineStyle.rowPlate(g, x, y, w, rowH, false);
+			DopamineStyle.shadowText(g, font, "Shaft wheel look", x + 6, y + (rowH - font.lineHeight) / 2 + 1,
+					0xFFFFFFFF);
+			button(g, PristinePopupSettings.wheelChoice().label(), x + w - 98, y + 2, 94, rowH - 4,
+					DopamineStyle.PINK, () -> change(PristinePopupSettings::cycleWheelChoice));
 			y += step + 4;
 
 			int half = (w - 6) / 2;

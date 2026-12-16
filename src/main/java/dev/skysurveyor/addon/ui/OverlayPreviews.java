@@ -31,6 +31,23 @@ final class OverlayPreviews {
 	}
 
 	private static void shaftEntry(GuiGraphicsExtractor g, Font font, GuiLayout.Rect r, long now) {
+		boolean dopamine = SurveyorBridge.installed() ? WheelStyle.dopamine() : WheelStyle.standaloneDopamine();
+		if (dopamine) {
+			DopamineStyle.panel(g, r.x(), r.y(), r.w(), r.h(), now);
+			DopamineStyle.text(g, font, "SHAFT ENTRY", r.x() + r.w() / 2f, r.y() + 10, 1.4f, DopamineStyle.GOLD, true,
+					true, now);
+			int count = SurveyorBridge.installed() ? 4 : 4;
+			int cell = Math.min(60, (r.w() - 24 - 5 * (count - 1)) / count);
+			int first = r.x() + (r.w() - (cell * count + 5 * (count - 1))) / 2;
+			int cellTop = r.y() + Math.min(76, r.h() / 3);
+			for (int i = 0; i < count; i++) {
+				int cx = first + i * (cell + 5);
+				DopamineStyle.fill(g, cx - 2, cellTop - 2, cell + 4, 65, DopamineStyle.INK);
+				DopamineStyle.fill(g, cx, cellTop, cell, 61, DopamineStyle.BODY_LIGHT);
+				DopamineStyle.fill(g, cx, cellTop, cell, 2, DopamineStyle.rainbow(now, i * 0.12f));
+			}
+			return;
+		}
 		if (SurveyorBridge.installed()) {
 			CasinoStyle.cabinet(g, r.x(), r.y(), r.w(), r.h(), 1f);
 			CasinoStyle.bulbRow(g, r.x() + 14, r.y() + 4, r.w() - 28, now, 180, 1f);

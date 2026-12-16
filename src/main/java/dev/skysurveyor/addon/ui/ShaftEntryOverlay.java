@@ -84,6 +84,10 @@ public final class ShaftEntryOverlay {
 	}
 
 	public static void draw(LookEntryContext context) {
+		if (WheelStyle.dopamine()) {
+			RainbowShaftOverlay.draw(context);
+			return;
+		}
 		GuiGraphicsExtractor graphics = context.graphics();
 		Font font = context.font();
 		EntryShaft facts = context.shaft();
@@ -120,7 +124,16 @@ public final class ShaftEntryOverlay {
 		center(graphics, font, "§8- §6ENTRY SUMMARY §8-", left + width / 2, top + 267, innerWidth, white);
 	}
 
-	private static void updateAnimation(EntryShaft facts, boolean corpsesKnown, long elapsed) {
+	/** Identity of the current roll; changes when a new shaft starts. */
+	static Object animationToken() {
+		return animation;
+	}
+
+	static long stoppedAt() {
+		return animation == null ? -1 : animation.stoppedAt;
+	}
+
+	static void updateAnimation(EntryShaft facts, boolean corpsesKnown, long elapsed) {
 		if (animation == null || elapsed < animation.lastElapsed) {
 			animation = new Animation();
 			play(SoundEvents.NOTE_BLOCK_HAT.value(), 0.85f);
@@ -254,7 +267,7 @@ public final class ShaftEntryOverlay {
 		center(graphics, font, result, x + width / 2, y + 14, middleWidth - 8, white);
 	}
 
-	private static String adjacentType(ShaftNames names, List<String> codes, int index) {
+	static String adjacentType(ShaftNames names, List<String> codes, int index) {
 		if (codes.isEmpty()) return "???";
 		return names.shaftName(codes.get(Math.floorMod(index, codes.size())), "1");
 	}
@@ -289,13 +302,13 @@ public final class ShaftEntryOverlay {
 		}
 	}
 
-	private static String adjacentCorpse(String result, int offset) {
+	static String adjacentCorpse(String result, int offset) {
 		int index = CORPSE_SYMBOLS.indexOf(result);
 		if (index < 0) index = CORPSE_SYMBOLS.size() - 1;
 		return CORPSE_SYMBOLS.get(Math.floorMod(index + offset, CORPSE_SYMBOLS.size()));
 	}
 
-	private static String spinningCorpse(long elapsed, int reel) {
+	static String spinningCorpse(long elapsed, int reel) {
 		long tick = Math.max(0, elapsed) / 65;
 		return CORPSE_SYMBOLS.get((int) ((tick + reel) % CORPSE_SYMBOLS.size()));
 	}
@@ -308,7 +321,7 @@ public final class ShaftEntryOverlay {
 		center(graphics, font, value, x + width / 2, y + 20, width - 12, ARGB.multiplyAlpha(GOLD, alpha));
 	}
 
-	private static String payoutText(EntryShaft facts, boolean verdictEnabled, boolean corpsesKnown) {
+	static String payoutText(EntryShaft facts, boolean verdictEnabled, boolean corpsesKnown) {
 		if (!verdictEnabled) return "Disabled";
 		if (facts.verdict() != null) return facts.verdict();
 		if (!corpsesKnown) return "Waiting for corpses";

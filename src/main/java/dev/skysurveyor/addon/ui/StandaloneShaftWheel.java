@@ -232,6 +232,10 @@ public final class StandaloneShaftWheel {
 		int left = 12 + PristinePopupSettings.guiOffsetX(PristinePopupSettings.GuiPosition.SHAFT_ENTRY);
 		int top = graphics.guiHeight() - PANEL_HEIGHT - 12
 				+ PristinePopupSettings.guiOffsetY(PristinePopupSettings.GuiPosition.SHAFT_ENTRY);
+		if (WheelStyle.standaloneDopamine()) {
+			drawDopamine(graphics, font, left, top, elapsed);
+			return;
+		}
 		graphics.fill(left - 3, top - 3, left + PANEL_WIDTH + 3, top + PANEL_HEIGHT + 3, 0xA0000000);
 		graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, PANEL);
 		graphics.outline(left, top, PANEL_WIDTH, PANEL_HEIGHT, GOLD);
@@ -259,6 +263,53 @@ public final class StandaloneShaftWheel {
 		}
 		centered(graphics, font, corpsesKnown ? "CORPSE REELS" : "ROLLING...", left + PANEL_WIDTH / 2,
 				top + 146, 0xFF9FE0A7);
+	}
+
+	/** Same layout as the classic panel, in the rainbow candy style. */
+	private static void drawDopamine(GuiGraphicsExtractor graphics, Font font, int left, int top, long elapsed) {
+		long now = DopamineStyle.now();
+		DopamineStyle.panel(graphics, left, top, PANEL_WIDTH, PANEL_HEIGHT, now);
+		DopamineStyle.sparkles(graphics, left, top, PANEL_WIDTH, PANEL_HEIGHT, now, 8, 5);
+		DopamineStyle.text(graphics, font, "SHAFT ENTRY", left + PANEL_WIDTH / 2f, top + 8, 1.4f, DopamineStyle.GOLD,
+				true, true, now);
+
+		boolean spinning = elapsed < SPIN_MILLIS;
+		String result = spinning ? SHAFTS[(int) (elapsed / 70 % SHAFTS.length)]
+				: shaftType + (shaftVariant.isEmpty() ? "" : " " + shaftVariant);
+		DopamineStyle.fill(graphics, left + 10, top + 29, PANEL_WIDTH - 20, 34, DopamineStyle.INK);
+		DopamineStyle.fill(graphics, left + 12, top + 31, PANEL_WIDTH - 24, 30, 0xFF1B4A37);
+		DopamineStyle.fill(graphics, left + 12, top + 31, PANEL_WIDTH - 24, 2,
+				DopamineStyle.rainbow(now, 0f));
+		DopamineStyle.text(graphics, font, spinning ? result : "SHAFT: " + result, left + PANEL_WIDTH / 2f, top + 41,
+				1f, 0xFFFFFFFF, !spinning, !spinning, now);
+
+		int cellWidth = 48;
+		int gap = 5;
+		int firstX = left + (PANEL_WIDTH - (cellWidth * 4 + gap * 3)) / 2;
+		for (int i = 0; i < 4; i++) {
+			int x = firstX + i * (cellWidth + gap);
+			String corpse = corpseDisplay(elapsed, i);
+			boolean lapis = corpsesKnown && elapsed >= SPIN_MILLIS && corpse.equals("LAPIS");
+			DopamineStyle.fill(graphics, x - 2, top + 74, cellWidth + 4, 65, DopamineStyle.INK);
+			DopamineStyle.fill(graphics, x, top + 76, cellWidth, 61, lapis ? 0xFF1F5A9E : DopamineStyle.BODY_LIGHT);
+			DopamineStyle.fill(graphics, x, top + 76, cellWidth, 2, DopamineStyle.rainbow(now, i * 0.12f));
+			graphics.text(font, String.format(java.util.Locale.ROOT, "%02d", i + 1),
+					x + (cellWidth - font.width("00")) / 2, top + 81, 0xFF9AA79F, true);
+			DopamineStyle.text(graphics, font, corpse, x + cellWidth / 2f, top + 105, 1f, corpseColor(corpse), lapis,
+					lapis, now);
+		}
+		DopamineStyle.text(graphics, font, corpsesKnown ? "CORPSE REELS" : "ROLLING...", left + PANEL_WIDTH / 2f,
+				top + 148, 1f, DopamineStyle.GREEN, false, !corpsesKnown, now);
+	}
+
+	private static int corpseColor(String corpse) {
+		return switch (corpse) {
+			case "LAPIS" -> 0xFF63A9FF;
+			case "UMBER" -> 0xFFE0903F;
+			case "TUNGSTEN" -> 0xFFC9D2DA;
+			case "VANGUARD" -> 0xFFFF7BD0;
+			default -> DopamineStyle.PALE_GOLD;
+		};
 	}
 
 	private static String corpseDisplay(long elapsed, int reel) {
