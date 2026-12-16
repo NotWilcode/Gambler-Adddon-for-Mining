@@ -65,6 +65,10 @@ public abstract class JuicyScreen extends Screen {
 		return false;
 	}
 
+	protected boolean onScroll(double x, double y, double amount) {
+		return false;
+	}
+
 	// ---- rendering --------------------------------------------------------------------------------------------
 
 	@Override
@@ -219,6 +223,11 @@ public abstract class JuicyScreen extends Screen {
 			return true;
 		}
 		return onPress(x, y, button) || super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		return onScroll(mapX(x), mapY(y), scrollY) || super.mouseScrolled(x, y, scrollX, scrollY);
 	}
 
 	@Override

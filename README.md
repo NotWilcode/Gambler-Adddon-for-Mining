@@ -17,7 +17,7 @@ Every `PRISTINE! You found <gem> xN!` chat line becomes a popup plus:
 - **Toast feed** on the right edge with slot-style rolling names; same-gem procs stack.
 - **Personal bests**: biggest proc, best combo, best coins/hour (session profit / session time, after 10 min). Saved to `config/surveyor-addon-records.properties`.
 - **Milestone banners**: every 100 lifetime pristines, 1M session coins, then every 100M, with fireworks. Every 500 lifetime pristines is a bigger, longer banner with a rainbow band, a particle explosion, a fanfare and a heavier shake.
-- **Mining block effects**: sparks and glints fly off the block you are hitting and build up the longer you stay on it, then burst when it breaks. Toggle: *Mining block effects*.
+- **Mining block effects**: sparks and glints fly off the block you are hitting and build up the longer you stay on it, then burst when it breaks. Toggle: *Mining block effects*. The particles are small colored dust: gemstone glass gives that gem's color (ruby red, jade green, ...), other blocks use their own color. Size and colors are the constants at the top of `MiningEffects` and the table in `gemFor`.
 
 Press `O` in-game (or change the key under Controls) for popup settings. **More effects...** has a toggle for every effect above and test buttons. Settings are saved in `config/surveyor-addon.properties`.
 
@@ -28,6 +28,10 @@ Session-coin milestones, coins-per-hour records, and gemstone item icons use Sur
 Tier thresholds live in `PristineTier`.
 
 ## Build
+
+## Surveyor looks
+
+The add-on registers two looks you can pick in Surveyor's settings: **Gambler** (the original casino style) and **Dopamine Rush** (rainbow ring, chasing lights, sparkles, bouncing charms and a candy slot machine that matches the rest of the add-on's screens). The shaft-entry slot machine follows whichever look is selected; use **Shaft wheel look** in the popup settings to force `GAMBLER` or `DOPAMINE`. The standalone wheel (used without Surveyor) uses the rainbow style unless set to `GAMBLER`.
 
 Build with `gradlew build`. The Surveyor API JAR at `../Surveyor/build/libs/skysurveyor-${surveyor_version}.jar` is needed to compile the optional extension integration; it is not required to run Gambler.
 

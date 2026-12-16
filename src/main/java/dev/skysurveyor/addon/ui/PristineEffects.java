@@ -447,6 +447,10 @@ public final class PristineEffects {
 	static void drawCombo(GuiGraphicsExtractor graphics, Font font, long now) {
 		int combo = COMBO.count(now);
 		if (!PristinePopupSettings.isOn(Effect.COMBO) || combo < 2) return;
+		if (!PristinePopupSettings.isGuiShown(PristinePopupSettings.GuiPosition.COMBO)) {
+			comboW = 0;
+			return;
+		}
 		String text = "x" + combo + " COMBO!";
 		float bump = 1f + 0.35f * Math.max(0f, 1f - (now - comboBumpAt) / 220f);
 		float scale = 2f * PristineCombo.scale(combo) * bump;
@@ -458,6 +462,9 @@ public final class PristineEffects {
 		float textWidth = font.width(text) * scale;
 		float left = GuiLayout.COMBO_LEFT + PristinePopupSettings.comboOffsetX();
 		float top = GuiLayout.comboTop(graphics.guiHeight()) + PristinePopupSettings.comboOffsetY();
+		int sw = graphics.guiWidth();
+		int sh = graphics.guiHeight();
+		GuiLayout.push(graphics, PristinePopupSettings.GuiPosition.COMBO, font, sw, sh);
 		PristineText.draw(graphics, font, text, left + textWidth / 2f + jx, top + jy, scale, color, 255,
 				new PristineText.Style(combo >= 5, false, 0f), now);
 
@@ -470,6 +477,14 @@ public final class PristineEffects {
 		int barWidth = Math.max(60, (int) textWidth);
 		graphics.fill((int) left, barY, (int) left + barWidth, barY + 3, ARGB.color(160, 0xFF000000));
 		graphics.fill((int) left, barY, (int) left + (int) (barWidth * COMBO.remaining(now)), barY + 3, color);
+		GuiLayout.pop(graphics);
+
+		// the shatter particles are spawned in screen space
+		float size = PristinePopupSettings.guiScale(PristinePopupSettings.GuiPosition.COMBO);
+		comboX = GuiLayout.screenX(PristinePopupSettings.GuiPosition.COMBO, font, sw, sh, comboX);
+		comboY = GuiLayout.screenY(PristinePopupSettings.GuiPosition.COMBO, font, sw, sh, comboY);
+		comboW *= size;
+		comboH *= size;
 	}
 
 	// ---- toasts ----------------------------------------------------------------------------------------------------
@@ -498,12 +513,14 @@ public final class PristineEffects {
 
 	static void drawToasts(GuiGraphicsExtractor graphics, Font font, long now) {
 		TOASTS.removeIf(toast -> now - toast.lastAt >= TOAST_MILLIS);
-		if (!PristinePopupSettings.isOn(Effect.TOASTS)) return;
+		if (!PristinePopupSettings.isOn(Effect.TOASTS)
+				|| !PristinePopupSettings.isGuiShown(PristinePopupSettings.GuiPosition.TOASTS)) return;
 
 		int width = graphics.guiWidth();
 		int boxHeight = font.lineHeight + 8;
 		int baseY = GuiLayout.toastBaseY(graphics.guiHeight()) + PristinePopupSettings.toastOffsetY();
 		boolean styled = PristinePopupSettings.isOn(Effect.RARITY);
+		GuiLayout.push(graphics, PristinePopupSettings.GuiPosition.TOASTS, font, width, graphics.guiHeight());
 		for (int i = 0; i < TOASTS.size(); i++) {
 			Toast toast = TOASTS.get(i);
 			long remaining = TOAST_MILLIS - (now - toast.lastAt);
@@ -533,6 +550,7 @@ public final class PristineEffects {
 			else textColor = ARGB.color(alpha, gemColor);
 			graphics.text(font, text, x + 7, y + 4, textColor, true);
 		}
+		GuiLayout.pop(graphics);
 	}
 
 	// ---- banners ---------------------------------------------------------------------------------------------------
@@ -579,6 +597,12 @@ public final class PristineEffects {
 	}
 
 	static void drawBanner(GuiGraphicsExtractor graphics, Font font, long now) {
+		if (!PristinePopupSettings.isGuiShown(PristinePopupSettings.GuiPosition.BANNER)) {
+			// drop them, so old banners don't all pop up when it is switched back on
+			BANNER_QUEUE.clear();
+			activeBanner = null;
+			return;
+		}
 		if (activeBanner != null && now - activeBanner.startedAt >= activeBanner.spec.millis()) activeBanner = null;
 		if (activeBanner == null) {
 			BannerSpec next = BANNER_QUEUE.pollFirst();
@@ -601,15 +625,21 @@ public final class PristineEffects {
 		int titleHeight = (int) Math.ceil(font.lineHeight * titleScale);
 		int bandBottom = y + titleHeight + 6 + (int) Math.ceil(font.lineHeight * 1.5f) + 8;
 
-		graphics.fill(0, y - 8, width, bandBottom, ARGB.color(alpha * 2 / 5, 0xFF000000));
+		// the dark band stays screen-wide at every size, so it is drawn outside the resize transform
+		int bandTop = Math.round(GuiLayout.screenY(PristinePopupSettings.GuiPosition.BANNER, font, width, height, y - 8));
+		int bandEnd = Math.round(
+				GuiLayout.screenY(PristinePopupSettings.GuiPosition.BANNER, font, width, height, bandBottom));
+		graphics.fill(0, bandTop, width, bandEnd, ARGB.color(alpha * 2 / 5, 0xFF000000));
 		PristineText.Style style = new PristineText.Style(true, spec.milestone(), 0f);
-		if (spec.grand()) graphics.fill(0, y - 8, width, bandBottom, ARGB.color(alpha / 5, PristineMotion.rainbow(now, 0f)));
+		if (spec.grand()) graphics.fill(0, bandTop, width, bandEnd, ARGB.color(alpha / 5, PristineMotion.rainbow(now, 0f)));
+		GuiLayout.push(graphics, PristinePopupSettings.GuiPosition.BANNER, font, width, height);
 		PristineText.draw(graphics, font, spec.title(), centerX, y + titleHeight * (1f - pop) / 2f, titleScale * pop,
 				ARGB.color(alpha, spec.color()), alpha, style, now);
 		if (age > 200) {
 			PristineText.draw(graphics, font, spec.subtitle(), centerX, y + titleHeight + 6, 1.5f,
 					ARGB.color(alpha, 0xFFF4E6BE), alpha, PristineText.Style.PLAIN, now);
 		}
+		GuiLayout.pop(graphics);
 
 		if (spec.milestone() && left > 700 && now >= activeBanner.nextFirework) {
 			activeBanner.nextFirework = now + (spec.grand() ? 140 + RANDOM.nextInt(160) : 300 + RANDOM.nextInt(300));

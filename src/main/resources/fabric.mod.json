@@ -9,6 +9,9 @@
 	],
 	"license": "LGPL-3.0-only",
 	"environment": "client",
+	"mixins": [
+		"surveyor_addon.mixins.json"
+	],
 	"entrypoints": {
 		"client": [
 			"dev.skysurveyor.addon.SurveyorAddon"

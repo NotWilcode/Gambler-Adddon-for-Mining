@@ -11,16 +11,21 @@ import dev.skysurveyor.addon.ui.PristinePopupSettings.GuiPosition;
 
 /**
  * Drag-and-drop layout editor. Every movable overlay is drawn at its real spot with a lifelike preview; grab one
- * with the left mouse button and put it wherever you like. Right-click an overlay to put it back.
+ * with the left mouse button and put it wherever you like. Click one to resize or hide it from the toolbar, or
+ * scroll over it to resize. Right-click puts its position and size back.
  */
 public final class PristineGuiPositionsScreen extends JuicyScreen {
-	private static final String[] HINTS = { "Drag anything to move it", "Right-click one to reset it",
-			"Random reward popups can't be placed" };
+	private static final String[] HINTS = { "Drag anything to move it", "Scroll on one to resize it",
+			"Click one to hide or show it", "Right-click one to reset it", "Random reward popups can't be placed" };
+	private static final int BAR_W = 236;
+	private static final int BAR_H = 40;
 
 	/** Back to front. The big shaft cabinet goes first so small overlays stay grabbable on top of it. */
 	private final List<GuiPosition> order = new ArrayList<>(List.of(GuiPosition.SHAFT_ENTRY, GuiPosition.BANNER,
 			GuiPosition.MINING_XP, GuiPosition.TOASTS, GuiPosition.COMBO));
 	private GuiPosition dragging;
+	private GuiPosition selected;
+	private GuiLayout.Rect bar;
 	private int grabX;
 	private int grabY;
 	private int guideX = -1;
@@ -34,16 +39,40 @@ public final class PristineGuiPositionsScreen extends JuicyScreen {
 	@Override
 	protected void init() {
 		// pull anything that ended up off-screen (window or GUI-scale change) back into view
-		for (GuiPosition position : order) {
-			GuiLayout.Rect rect = GuiLayout.current(position, font, width, height);
-			int nx = GuiDragMath.clamp(rect.x(), 0, Math.max(0, width - rect.w()));
-			int ny = GuiDragMath.clamp(rect.y(), 0, Math.max(0, height - rect.h()));
-			if (nx != rect.x() || ny != rect.y()) {
-				PristinePopupSettings.setGuiOffset(position,
-						PristinePopupSettings.guiOffsetX(position) + nx - rect.x(),
-						PristinePopupSettings.guiOffsetY(position) + ny - rect.y());
-			}
+		for (GuiPosition position : order) keepOnScreen(position);
+	}
+
+	private void keepOnScreen(GuiPosition position) {
+		GuiLayout.Rect rect = GuiLayout.current(position, font, width, height);
+		int nx = GuiDragMath.clamp(rect.x(), 0, Math.max(0, width - rect.w()));
+		int ny = GuiDragMath.clamp(rect.y(), 0, Math.max(0, height - rect.h()));
+		if (nx != rect.x() || ny != rect.y()) {
+			PristinePopupSettings.adjustGuiPosition(position, nx - rect.x(), ny - rect.y());
 		}
+	}
+
+	private void resize(GuiPosition position, float change) {
+		PristinePopupSettings.setGuiScale(position, PristinePopupSettings.guiScale(position) + change);
+		keepOnScreen(position);
+		saved(PristinePopupSettings.save());
+	}
+
+	private void reset(GuiPosition position) {
+		PristinePopupSettings.resetGuiPosition(position);
+		PristinePopupSettings.setGuiScale(position, 1f);
+		keepOnScreen(position);
+		saved(PristinePopupSettings.save());
+	}
+
+	/** Some overlays also have a switch in the effects menu; say so, or SHOW would look broken. */
+	private static boolean offInEffects(GuiPosition position) {
+		return switch (position) {
+			case COMBO -> !PristinePopupSettings.isOn(PristinePopupSettings.Effect.COMBO);
+			case TOASTS -> !PristinePopupSettings.isOn(PristinePopupSettings.Effect.TOASTS);
+			case BANNER -> !PristinePopupSettings.isOn(PristinePopupSettings.Effect.RECORDS)
+					&& !PristinePopupSettings.isOn(PristinePopupSettings.Effect.MILESTONES);
+			case MINING_XP, SHAFT_ENTRY -> false;
+		};
 	}
 
 	private GuiPosition topmostAt(double x, double y) {
@@ -63,13 +92,23 @@ public final class PristineGuiPositionsScreen extends JuicyScreen {
 		GuiPosition hover = dragging != null ? dragging : topmostAt(mouseX, mouseY);
 		for (GuiPosition position : order) {
 			GuiLayout.Rect rect = GuiLayout.current(position, font, width, height);
-			OverlayPreviews.draw(position, g, font, rect, now);
-			drawFrame(g, position, rect, position == hover, position == dragging, now);
+			if (PristinePopupSettings.isGuiShown(position)) {
+				GuiLayout.push(g, position, font, width, height);
+				OverlayPreviews.draw(position, g, font, GuiLayout.unscaled(position, font, width, height), now);
+				GuiLayout.pop(g);
+			} else {
+				DopamineStyle.fill(g, rect.x(), rect.y(), rect.w(), rect.h(), 0x90000000);
+				g.centeredText(font, "HIDDEN", rect.x() + rect.w() / 2, rect.y() + (rect.h() - font.lineHeight) / 2,
+						0xFFAAAAAA);
+			}
+			drawFrame(g, position, rect, position == hover || position == selected, position == dragging,
+					now);
 		}
 
 		drawControls(g, now);
 		drawHints(g, now);
-		drawStatus(g, width / 2f, height - 14);
+		drawToolbar(g, now);
+		drawStatus(g, width / 2f, height - 12);
 	}
 
 	private void drawGrid(GuiGraphicsExtractor g, long now) {
@@ -136,17 +175,48 @@ public final class PristineGuiPositionsScreen extends JuicyScreen {
 		}
 	}
 
+	private void drawToolbar(GuiGraphicsExtractor g, long now) {
+		bar = null;
+		if (selected == null || dragging != null) return;
+		GuiPosition position = selected;
+		int x = (width - BAR_W) / 2;
+		int y = height - BAR_H - 22;
+		GuiLayout.Rect rect = GuiLayout.current(position, font, width, height);
+		// move to the top when the toolbar would cover what it is editing
+		if (rect.y() + rect.h() > y && rect.x() < x + BAR_W && rect.x() + rect.w() > x) y = 8;
+		bar = new GuiLayout.Rect(x, y, BAR_W, BAR_H);
+
+		DopamineStyle.panel(g, x, y, BAR_W, BAR_H, now);
+		String title = position.label() + (offInEffects(position) ? " (off in effects menu)" : "");
+		g.centeredText(font, title, x + BAR_W / 2, y + 6, DopamineStyle.PALE_GOLD);
+		int row = y + 18;
+		button(g, "-", x + 8, row, 22, 16, DopamineStyle.RED, () -> resize(position, -GuiDragMath.SCALE_STEP));
+		g.centeredText(font, Math.round(PristinePopupSettings.guiScale(position) * 100) + "%", x + 52, row + 4,
+				0xFFFFFFFF);
+		button(g, "+", x + 74, row, 22, 16, DopamineStyle.GREEN, () -> resize(position, GuiDragMath.SCALE_STEP));
+		boolean shown = PristinePopupSettings.isGuiShown(position);
+		button(g, shown ? "HIDE" : "SHOW", x + 104, row, 62, 16, shown ? 0xFF6B6F74 : DopamineStyle.GREEN, () -> {
+			PristinePopupSettings.toggleGuiShown(position);
+			saved(PristinePopupSettings.save());
+		});
+		button(g, "RESET", x + 172, row, 56, 16, DopamineStyle.BLUE, () -> reset(position));
+	}
+
 	// ---- dragging -----------------------------------------------------------------------------------------------
 
 	@Override
 	protected boolean onPress(double x, double y, int button) {
+		if (bar != null && bar.contains(x, y)) return true;
 		GuiPosition position = topmostAt(x, y);
-		if (position == null) return false;
+		if (position == null) {
+			selected = null;
+			return false;
+		}
+		selected = position;
 		GuiLayout.Rect rect = GuiLayout.current(position, font, width, height);
 
 		if (button == 1) {
-			PristinePopupSettings.resetGuiPosition(position);
-			saved(PristinePopupSettings.save());
+			reset(position);
 			GuiLayout.Rect home = GuiLayout.current(position, font, width, height);
 			DopamineStyle.burstArea(home.x(), home.y(), home.x() + home.w(), home.y() + home.h(), 24,
 					DopamineStyle.GOLD, true);
@@ -162,6 +232,16 @@ public final class PristineGuiPositionsScreen extends JuicyScreen {
 		order.add(position); // bring to front
 		DopamineStyle.pling(1.5f, 0.6f);
 		DopamineStyle.burst((float) x, (float) y, 8, DopamineStyle.GOLD, false);
+		return true;
+	}
+
+	@Override
+	protected boolean onScroll(double x, double y, double amount) {
+		if (dragging != null || amount == 0 || bar != null && bar.contains(x, y)) return false;
+		GuiPosition position = topmostAt(x, y);
+		if (position == null) return false;
+		selected = position;
+		resize(position, amount > 0 ? GuiDragMath.SCALE_STEP : -GuiDragMath.SCALE_STEP);
 		return true;
 	}
 

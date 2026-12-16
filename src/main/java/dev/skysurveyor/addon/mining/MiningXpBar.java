@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import dev.skysurveyor.addon.ui.DopamineStyle;
 import dev.skysurveyor.addon.ui.GuiLayout;
+import dev.skysurveyor.addon.ui.PristinePopupSettings;
 import dev.skysurveyor.addon.ui.PristinePopupSettings.GuiPosition;
 
 public final class MiningXpBar {
@@ -49,16 +50,24 @@ public final class MiningXpBar {
 		trackGains(now);
 
 		MiningLevels.Progress p = MiningXp.progress();
-		GuiLayout.Rect r = GuiLayout.current(GuiPosition.MINING_XP, font, sw, sh);
+		if (!PristinePopupSettings.isGuiShown(GuiPosition.MINING_XP)) {
+			GAINS.clear();
+			pendingBurst = false;
+			return;
+		}
+		GuiLayout.Rect r = GuiLayout.unscaled(GuiPosition.MINING_XP, font, sw, sh);
+		GuiLayout.push(graphics, GuiPosition.MINING_XP, font, sw, sh);
 		drawAt(graphics, font, r.x(), r.y(), p, now, false);
 
 		if (pendingBurst) {
 			pendingBurst = false;
 			float headX = r.x() + 42 + (r.w() - 50) * (float) p.fraction();
-			DopamineStyle.burst(headX, r.y() + 24, 10, DopamineStyle.GOLD, false);
+			DopamineStyle.burst(GuiLayout.screenX(GuiPosition.MINING_XP, font, sw, sh, headX),
+					GuiLayout.screenY(GuiPosition.MINING_XP, font, sw, sh, r.y() + 24), 10, DopamineStyle.GOLD, false);
 		}
 		drawGains(graphics, font, r, now);
-		drawLevelUp(graphics, font, r, now);
+		drawLevelUp(graphics, font, r, GuiLayout.current(GuiPosition.MINING_XP, font, sw, sh), now);
+		GuiLayout.pop(graphics);
 	}
 
 	private static void trackGains(long now) {
@@ -147,14 +156,15 @@ public final class MiningXpBar {
 		}
 	}
 
-	private static void drawLevelUp(GuiGraphicsExtractor g, Font font, GuiLayout.Rect r, long now) {
+	private static void drawLevelUp(GuiGraphicsExtractor g, Font font, GuiLayout.Rect r, GuiLayout.Rect screen,
+			long now) {
 		long since = MiningXp.millisSinceLevelUp();
 		if (flash(since) <= 0f) return;
 
 		int level = MiningXp.levelUpLevel();
 		if (level != celebratedLevel) {
 			celebratedLevel = level;
-			DopamineStyle.bigCelebration(r.x(), r.y(), r.x() + r.w(), r.y() + r.h());
+			DopamineStyle.bigCelebration(screen.x(), screen.y(), screen.x() + screen.w(), screen.y() + screen.h());
 		}
 
 		long left = BANNER_MILLIS - since;

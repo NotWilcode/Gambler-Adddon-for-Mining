@@ -1,6 +1,7 @@
 package dev.skysurveyor.addon.ui;
 
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import dev.skysurveyor.addon.SurveyorBridge;
 import dev.skysurveyor.addon.ui.PristinePopupSettings.GuiPosition;
@@ -52,8 +53,69 @@ public final class GuiLayout {
 		return "+" + PristineEffects.format(TOAST_AMOUNTS[index]) + " " + TOAST_GEMS[index];
 	}
 
-	/** Default (zero-offset) bounds. Dynamic overlays use a representative sample for their size. */
+	/** Default (zero-offset) bounds at the player's chosen size. */
 	public static Rect base(GuiPosition position, Font font, int sw, int sh) {
+		Rect r = natural(position, font, sw, sh);
+		float s = PristinePopupSettings.guiScale(position);
+		return new Rect(GuiDragMath.scaledStart(r.x(), r.w(), anchorX(position), s),
+				GuiDragMath.scaledStart(r.y(), r.h(), anchorY(position), s), Math.round(r.w() * s),
+				Math.round(r.h() * s));
+	}
+
+	/** Which point of an overlay stays put when it is resized, as a fraction of its width. */
+	private static float anchorX(GuiPosition position) {
+		return switch (position) {
+			case COMBO -> 0f;
+			case TOASTS -> 1f;
+			case SHAFT_ENTRY -> SurveyorBridge.installed() ? 0.5f : 0f;
+			case MINING_XP, BANNER -> 0.5f;
+		};
+	}
+
+	private static float anchorY(GuiPosition position) {
+		return switch (position) {
+			case SHAFT_ENTRY -> SurveyorBridge.installed() ? 0.5f : 1f;
+			case MINING_XP, COMBO, TOASTS, BANNER -> 0f;
+		};
+	}
+
+	/** Maps a full-size x coordinate of an overlay to where it lands on screen after resizing. */
+	public static float screenX(GuiPosition position, Font font, int sw, int sh, float x) {
+		Rect r = unscaled(position, font, sw, sh);
+		float pivot = r.x() + r.w() * anchorX(position);
+		return pivot + (x - pivot) * PristinePopupSettings.guiScale(position);
+	}
+
+	public static float screenY(GuiPosition position, Font font, int sw, int sh, float y) {
+		Rect r = unscaled(position, font, sw, sh);
+		float pivot = r.y() + r.h() * anchorY(position);
+		return pivot + (y - pivot) * PristinePopupSettings.guiScale(position);
+	}
+
+	/** Resizes everything drawn at full-size coordinates until {@link #pop}. */
+	public static void push(GuiGraphicsExtractor g, GuiPosition position, Font font, int sw, int sh) {
+		Rect r = unscaled(position, font, sw, sh);
+		float x = r.x() + r.w() * anchorX(position);
+		float y = r.y() + r.h() * anchorY(position);
+		float s = PristinePopupSettings.guiScale(position);
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().scale(s, s);
+		g.pose().translate(-x, -y);
+	}
+
+	public static void pop(GuiGraphicsExtractor g) {
+		g.pose().popMatrix();
+	}
+
+	/** Bounds with the saved offset but before resizing: the coordinates to draw at between push and pop. */
+	public static Rect unscaled(GuiPosition position, Font font, int sw, int sh) {
+		return natural(position, font, sw, sh).shifted(PristinePopupSettings.guiOffsetX(position),
+				PristinePopupSettings.guiOffsetY(position));
+	}
+
+	/** Full-size, zero-offset bounds. Dynamic overlays use a representative sample for their size. */
+	private static Rect natural(GuiPosition position, Font font, int sw, int sh) {
 		return switch (position) {
 			case MINING_XP -> new Rect((sw - MINING_XP_W) / 2, MINING_XP_TOP, MINING_XP_W, MINING_XP_H);
 			case SHAFT_ENTRY -> {
