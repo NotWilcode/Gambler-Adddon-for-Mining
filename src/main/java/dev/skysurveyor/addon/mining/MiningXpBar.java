@@ -50,7 +50,7 @@ public final class MiningXpBar {
 		trackGains(now);
 
 		MiningLevels.Progress p = MiningXp.progress();
-		if (!PristinePopupSettings.isGuiShown(GuiPosition.MINING_XP)) {
+		if (!PristinePopupSettings.isGuiVisible(GuiPosition.MINING_XP)) {
 			GAINS.clear();
 			pendingBurst = false;
 			return;

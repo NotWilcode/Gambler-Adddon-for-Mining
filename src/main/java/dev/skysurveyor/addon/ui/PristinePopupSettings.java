@@ -46,6 +46,7 @@ public final class PristinePopupSettings {
 		RECORDS("records", "Record banners"),
 		MILESTONES("milestones", "Milestone banners"),
 		MINING("mining", "Mining block effects"),
+		GOALS("goals", "Session goals"),
 		CROSSHAIR_DUST("crosshairDust", "Hide dust at crosshair");
 
 		private final String key;
@@ -89,6 +90,7 @@ public final class PristinePopupSettings {
 	private static boolean matchGemstoneColor;
 	private static boolean showGemstoneIcon;
 	private static int colorIndex;
+	private static boolean zen;
 	private static WheelChoice wheelChoice = WheelChoice.AUTO;
 	private static LookChoice lookChoice = LookChoice.OFF;
 	private static int comboOffsetX;
@@ -113,7 +115,22 @@ public final class PristinePopupSettings {
 	private PristinePopupSettings() {
 	}
 
+	/** Zen mode: everything loud is off. Your own effect choices are kept and come back when it is switched off. */
+	public static boolean zen() {
+		return zen;
+	}
+
+	public static void toggleZen() {
+		zen = !zen;
+	}
+
 	public static boolean isOn(Effect effect) {
+		if (zen && effect != Effect.GOALS && effect != Effect.CROSSHAIR_DUST) return false;
+		return isEnabled(effect);
+	}
+
+	/** The saved choice, ignoring Zen mode. For the settings screen. */
+	static boolean isEnabled(Effect effect) {
 		return EFFECTS[effect.ordinal()];
 	}
 
@@ -239,6 +256,11 @@ public final class PristinePopupSettings {
 
 	public static boolean isGuiShown(GuiPosition position) {
 		return !GUI_HIDDEN[position.ordinal()];
+	}
+
+	/** Whether to draw it right now: shown by the player, and not quieted by Zen mode. */
+	public static boolean isGuiVisible(GuiPosition position) {
+		return !zen && isGuiShown(position);
 	}
 
 	static void toggleGuiShown(GuiPosition position) {
@@ -402,6 +424,7 @@ public final class PristinePopupSettings {
 		lookChoice = readLookChoice(properties.getProperty("surveyorLook"));
 		matchGemstoneColor = readBoolean(properties.getProperty("matchGemstoneColor"), "matchGemstoneColor", file, false);
 		showGemstoneIcon = readBoolean(properties.getProperty("showGemstoneIcon"), "showGemstoneIcon", file, false);
+		zen = readBoolean(properties.getProperty("zen"), "zen", file, false);
 		colorIndex = readColorIndex(properties.getProperty("colorIndex"), file);
 		comboOffsetX = readPositionOffset(properties.getProperty("comboOffsetX"), "comboOffsetX", file);
 		comboOffsetY = readPositionOffset(properties.getProperty("comboOffsetY"), "comboOffsetY", file);
@@ -437,6 +460,7 @@ public final class PristinePopupSettings {
 		properties.setProperty("surveyorLook", lookChoice.name());
 		properties.setProperty("matchGemstoneColor", Boolean.toString(matchGemstoneColor));
 		properties.setProperty("showGemstoneIcon", Boolean.toString(showGemstoneIcon));
+		properties.setProperty("zen", Boolean.toString(zen));
 		properties.setProperty("colorIndex", Integer.toString(colorIndex));
 		properties.setProperty("comboOffsetX", Integer.toString(comboOffsetX));
 		properties.setProperty("comboOffsetY", Integer.toString(comboOffsetY));

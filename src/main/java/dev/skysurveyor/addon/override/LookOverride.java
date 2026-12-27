@@ -73,7 +73,7 @@ public final class LookOverride {
 
 	/** The look Gambler is painting, OFF when it should leave Surveyor's own look alone. */
 	public static LookChoice choice() {
-		return failed ? LookChoice.OFF : PristinePopupSettings.lookChoice();
+		return failed || PristinePopupSettings.zen() ? LookChoice.OFF : PristinePopupSettings.lookChoice();
 	}
 
 	public static boolean active() {

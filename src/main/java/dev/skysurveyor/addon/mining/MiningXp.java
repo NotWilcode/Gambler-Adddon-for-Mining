@@ -11,6 +11,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import net.fabricmc.loader.api.FabricLoader;
+import dev.skysurveyor.addon.ui.PristinePopupSettings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
@@ -125,8 +126,10 @@ public final class MiningXp {
 		if (after > before) {
 			levelUpTo = after;
 			levelUpAt = now();
-			Minecraft.getInstance().getSoundManager()
-					.play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.0f, 0.8f));
+			if (!PristinePopupSettings.zen()) {
+				Minecraft.getInstance().getSoundManager()
+						.play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.0f, 0.8f));
+			}
 			save();
 		}
 		return true;

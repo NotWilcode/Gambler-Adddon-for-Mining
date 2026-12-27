@@ -69,6 +69,7 @@ final class PristineCombo {
 	}
 
 	private void playSound(SoundEvent sound, float pitch, float volume) {
+		if (!PristinePopupSettings.isOn(PristinePopupSettings.Effect.SOUNDS)) return;
 		Minecraft.getInstance().getSoundManager()
 			.play(SimpleSoundInstance.forUI(sound, pitch, volume));
 	}

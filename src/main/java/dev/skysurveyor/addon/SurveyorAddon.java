@@ -4,7 +4,6 @@ import java.lang.reflect.InvocationTargetException;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
-import dev.skysurveyor.addon.mining.MiningChallenges;
 import dev.skysurveyor.addon.mining.MiningXp;
 import dev.skysurveyor.addon.mining.MiningXpBar;
 import dev.skysurveyor.addon.ui.PristineEffects;
@@ -29,16 +28,19 @@ import org.slf4j.LoggerFactory;
 
 public final class SurveyorAddon implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("surveyor-addon");
+	private static final KeyMapping.Category CATEGORY = KeyMapping.Category
+			.register(Identifier.fromNamespaceAndPath("surveyor_addon", "main"));
 	private static final KeyMapping POPUP_SETTINGS_KEY = new KeyMapping("key.surveyor_addon.popup_settings",
 			InputConstants.Type.KEYSYM, InputConstants.KEY_O,
-			KeyMapping.Category.register(Identifier.fromNamespaceAndPath("surveyor_addon", "main")));
+			CATEGORY);
+
+	private static final KeyMapping ZEN_KEY = new KeyMapping("key.surveyor_addon.zen", InputConstants.Type.KEYSYM,
+			InputConstants.KEY_K, CATEGORY);
 
 	@Override
 	public void onInitializeClient() {
 		PristinePopupSettings.load();
 		PristineEffects.init();
-		// Initialize mining challenges system
-		MiningChallenges.class.getName(); // Initialize static block
 		initializeSurveyorIntegration();
 		StandaloneShaftWheel.register();
 		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
@@ -58,9 +60,14 @@ public final class SurveyorAddon implements ClientModInitializer {
 				(graphics, delta) -> PristineRewardPopups.draw(graphics, Minecraft.getInstance().font));
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> MiningXp.saveIfDirty());
 		KeyMappingHelper.registerKeyMapping(POPUP_SETTINGS_KEY);
+		KeyMappingHelper.registerKeyMapping(ZEN_KEY);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (POPUP_SETTINGS_KEY.consumeClick()) {
 				if (client.gui.screen() == null) client.gui.setScreen(new PristinePopupSettingsScreen(null));
+			}
+			while (ZEN_KEY.consumeClick()) {
+				PristinePopupSettings.toggleZen();
+				PristinePopupSettings.save();
 			}
 			if (client.level != null && client.level.getGameTime() % 600 == 0) MiningXp.saveIfDirty();
 		});

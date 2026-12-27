@@ -36,7 +36,7 @@ public final class PristineEffectsScreen extends JuicyScreen {
 			int bob = (int) Math.round(Math.sin(now / 260.0) * 1.5);
 			DopamineStyle.text(g, font, "PRISTINE EFFECTS", centerX, top + 10 + bob, 2f, DopamineStyle.GOLD, true, true,
 					now);
-			g.centeredText(font, "Flip anything on or off.", width / 2, top + 31, DopamineStyle.PALE_GOLD);
+			g.centeredText(font, PristinePopupSettings.zen() ? "Zen mode is on: most of these are paused." : "Flip anything on or off.", width / 2, top + 31, DopamineStyle.PALE_GOLD);
 
 			int gap = 6;
 			int cellW = (panelW - 20 - gap) / 2;
@@ -46,7 +46,7 @@ public final class PristineEffectsScreen extends JuicyScreen {
 				int x = left + 10 + (i % 2) * (cellW + gap);
 				int rowY = y + (i / 2) * (ROW_H + 2);
 				toggleRow(g, "effect:" + effect.key(), effect.label(), x, rowY, cellW, ROW_H,
-						PristinePopupSettings.isOn(effect), () -> toggleEffect(effect));
+						PristinePopupSettings.isEnabled(effect), () -> toggleEffect(effect));
 			}
 			y += effectRows * (ROW_H + 2) + 6;
 

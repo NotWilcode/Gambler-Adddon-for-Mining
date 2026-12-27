@@ -40,9 +40,9 @@ public final class SurveyorIntegration {
 
 		long elapsed = System.currentTimeMillis() - shaft.enteredAt();
 		EntryTitleSettings settings = Surveyor.SETTINGS.get().entryTitle();
-		String verdict = EntryTitleOverlay.verdict(shaft, settings);
+		String verdict = shaft.corpses().isEmpty() ? null : EntryTitleOverlay.verdict(Surveyor.GUIDE, shaft, settings);
 		EntryShaft facts = EntryShaft.atEntry(shaft, FossilSpots.defaults()::has,
-				Surveyor.SHAFT_EVENTS.current(), EntryTitleOverlay.fiesta(), verdict);
+				Surveyor.SHAFT_EVENTS.current(), EntryTitleOverlay.fiesta(Surveyor.fiestaState()), verdict);
 		ShaftEntryOverlay.draw(new EntryContext(graphics, font, facts, ShaftNames.defaults(),
 				corpsesKnown(shaft), elapsed, settings.isVerdict(), 1f));
 	}

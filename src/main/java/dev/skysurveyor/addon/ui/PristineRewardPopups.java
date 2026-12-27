@@ -11,7 +11,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
 
-import dev.skysurveyor.addon.mining.MiningChallenges;
 import dev.skysurveyor.addon.ui.PristinePopupSettings.Effect;
 import dev.skysurveyor.addon.SurveyorBridge;
 
@@ -134,8 +133,7 @@ public final class PristineRewardPopups {
 		if (ACTIVE.size() >= MAX_POPUPS) ACTIVE.remove(0);
 		ACTIVE.add(popup);
 		
-		// Check if this reward completes a mining challenge
-		MiningChallenges.checkChallengeProgress(reward);
+		if (!preview) QuietHud.record(reward.amount());
 		
 		PristineEffects.onProc(reward.gemstone(), reward.amount(), tier, popup.x() + popupWidth / 2.0f,
 				popup.y() + popupHeight / 2.0f, preview);
@@ -173,6 +171,12 @@ public final class PristineRewardPopups {
 		long now = PristineEffects.nowMillis();
 		PristineEffects.tick(now);
 		ACTIVE.removeIf(popup -> !visible(now - popup.createdAt()));
+		QuietHud.draw(graphics, font, now);
+		if (PristinePopupSettings.zen()) {
+			ACTIVE.clear();
+			PristineEffects.calm();
+			return;
+		}
 
 		PristineEffects.drawVignette(graphics, now);
 		float[] shake = PristineEffects.shakeOffset(now);

@@ -168,6 +168,16 @@ public final class PristineEffects {
 		lastSave = nowMillis();
 	}
 
+	/** Drops everything already in flight, so switching to Zen mode goes quiet at once. */
+	static void calm() {
+		PARTICLES.clear();
+		TOASTS.clear();
+		CUES.clear();
+		BANNER_QUEUE.clear();
+		activeBanner = null;
+		comboW = 0;
+	}
+
 	// ---- proc entry point ------------------------------------------------------------------------------------
 
 	static void onProc(String gemstone, int amount, PristineTier tier, float centerX, float centerY, boolean preview) {
@@ -447,7 +457,7 @@ public final class PristineEffects {
 	static void drawCombo(GuiGraphicsExtractor graphics, Font font, long now) {
 		int combo = COMBO.count(now);
 		if (!PristinePopupSettings.isOn(Effect.COMBO) || combo < 2) return;
-		if (!PristinePopupSettings.isGuiShown(PristinePopupSettings.GuiPosition.COMBO)) {
+		if (!PristinePopupSettings.isGuiVisible(PristinePopupSettings.GuiPosition.COMBO)) {
 			comboW = 0;
 			return;
 		}
@@ -514,7 +524,7 @@ public final class PristineEffects {
 	static void drawToasts(GuiGraphicsExtractor graphics, Font font, long now) {
 		TOASTS.removeIf(toast -> now - toast.lastAt >= TOAST_MILLIS);
 		if (!PristinePopupSettings.isOn(Effect.TOASTS)
-				|| !PristinePopupSettings.isGuiShown(PristinePopupSettings.GuiPosition.TOASTS)) return;
+				|| !PristinePopupSettings.isGuiVisible(PristinePopupSettings.GuiPosition.TOASTS)) return;
 
 		int width = graphics.guiWidth();
 		int boxHeight = font.lineHeight + 8;
@@ -597,7 +607,7 @@ public final class PristineEffects {
 	}
 
 	static void drawBanner(GuiGraphicsExtractor graphics, Font font, long now) {
-		if (!PristinePopupSettings.isGuiShown(PristinePopupSettings.GuiPosition.BANNER)) {
+		if (!PristinePopupSettings.isGuiVisible(PristinePopupSettings.GuiPosition.BANNER)) {
 			// drop them, so old banners don't all pop up when it is switched back on
 			BANNER_QUEUE.clear();
 			activeBanner = null;

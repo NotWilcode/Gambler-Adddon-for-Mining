@@ -83,7 +83,7 @@ public final class ShaftEntryOverlay {
 	}
 
 	public static void draw(EntryContext context) {
-		if (!PristinePopupSettings.isGuiShown(PristinePopupSettings.GuiPosition.SHAFT_ENTRY)) return;
+		if (!PristinePopupSettings.isGuiVisible(PristinePopupSettings.GuiPosition.SHAFT_ENTRY)) return;
 		if (WheelStyle.dopamine()) {
 			RainbowShaftOverlay.draw(context);
 			return;

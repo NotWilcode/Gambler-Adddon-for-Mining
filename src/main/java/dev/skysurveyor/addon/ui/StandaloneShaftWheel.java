@@ -182,7 +182,7 @@ public final class StandaloneShaftWheel {
 	}
 
 	private static void updateSound(Minecraft client, long now) {
-		if (startedAt == 0 || !PristinePopupSettings.isGuiShown(PristinePopupSettings.GuiPosition.SHAFT_ENTRY)) return;
+		if (startedAt == 0 || !PristinePopupSettings.isGuiVisible(PristinePopupSettings.GuiPosition.SHAFT_ENTRY)) return;
 		long elapsed = now - startedAt;
 		if (elapsed < SPIN_MILLIS && now >= nextSoundAt) {
 			client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HAT.value(),
@@ -225,7 +225,7 @@ public final class StandaloneShaftWheel {
 
 	private static void draw(GuiGraphicsExtractor graphics, Font font) {
 		if (SurveyorBridge.installed()) return;
-		if (startedAt == 0 || !PristinePopupSettings.isGuiShown(PristinePopupSettings.GuiPosition.SHAFT_ENTRY)) return;
+		if (startedAt == 0 || !PristinePopupSettings.isGuiVisible(PristinePopupSettings.GuiPosition.SHAFT_ENTRY)) return;
 		long elapsed = System.currentTimeMillis() - startedAt;
 		if (!visible(elapsed) || Minecraft.getInstance().gui.hud.isHidden()) return;
 

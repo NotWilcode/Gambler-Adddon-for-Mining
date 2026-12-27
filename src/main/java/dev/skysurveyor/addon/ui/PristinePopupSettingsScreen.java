@@ -9,7 +9,7 @@ import dev.skysurveyor.addon.SurveyorBridge;
 
 public final class PristinePopupSettingsScreen extends JuicyScreen {
 	private static final int PANEL_WIDTH = 340;
-	private static final int ROWS = 9;
+	private static final int ROWS = 10;
 
 	public PristinePopupSettingsScreen(Screen parent) {
 		super(parent, "Pristine Popup Settings");
@@ -46,6 +46,9 @@ public final class PristinePopupSettingsScreen extends JuicyScreen {
 			int y = top + 44;
 			int step = rowH + 2;
 
+			toggleRow(g, "zen", "Zen mode (quiet)", x, y, w, rowH, PristinePopupSettings.zen(),
+					() -> change(PristinePopupSettings::toggleZen));
+			y += step;
 			stepperRow(g, "Number size", String.format(Locale.ROOT, "%.1fx", PristinePopupSettings.numberScale()), x, y,
 					w, rowH, () -> change(() -> PristinePopupSettings.adjustNumberScale(-0.5f)),
 					() -> change(() -> PristinePopupSettings.adjustNumberScale(0.5f)));

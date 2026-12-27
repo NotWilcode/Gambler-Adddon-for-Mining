@@ -4,6 +4,14 @@ This Fabric client mod runs on its own and adds a shaft-entry roll wheel plus Pr
 
 The shaft wheel remains available whether or not Gambler's Surveyor look is selected. Without Surveyor, it detects shafts and corpse results from the in-game scoreboard and tab list. Surveyor is optional; Fabric API is still required.
 
+## Zen mode
+
+Press `K` (rebindable under Controls), or use the switch at the top of the `O` screen. It turns off popups, sounds, flashes, shake, particles, combo, toasts, banners, the XP bar, the shaft wheel and Gambler's Surveyor look. A small muted corner readout shows session time, pristines, gems, mining level and your current goal. Your effect settings are kept for when you switch it off.
+
+## Session goals
+
+Goals alternate between a number of pristine procs and a number of gems, for any gem type, and get bigger each time you finish one. They reset when the game restarts. Toggle: *Session goals*.
+
 ## Pristine effects
 
 Every `PRISTINE! You found <gem> xN!` chat line becomes a popup plus:
